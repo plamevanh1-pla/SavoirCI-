@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import * as Speech from 'expo-speech';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import PersonnageAnime from '../components/PersonnageAnime';
@@ -14,8 +14,9 @@ const CHANSONS_ENFANTS = [
   {
     id: 'ch1',
     icone: '🔤',
+    audioSource: require('../../assets/audio/alphabet.mp3'),
     titre: { fr: 'La Chanson de l’Alphabet (A à Z)', en: 'The Alphabet Song (A to Z)' },
-    rythme: { fr: '🎵 Mélodie Joyeuse • 3 à 7 ans', en: '🎵 Happy Melody • Ages 3 to 7' },
+    rythme: { fr: '🎵 Mélodie & Instruments • 3 à 7 ans', en: '🎵 Melody & Instruments • Ages 3 to 7' },
     paroles: {
       fr: [
         '🎶 A, B, C, D, E, F, G !',
@@ -36,8 +37,9 @@ const CHANSONS_ENFANTS = [
   {
     id: 'ch2',
     icone: '🇨🇮',
+    audioSource: require('../../assets/audio/drapeau_ci.mp3'),
     titre: { fr: 'La Comptine du Drapeau Ivoirien', en: 'The Ivorian Flag Song' },
-    rythme: { fr: '🥁 Rythme Tam-Tam • Tous âges', en: '🥁 Drum Rhythm • All ages' },
+    rythme: { fr: '🥁 Tam-Tam & Balafon • Tous âges', en: '🥁 Drum & Balafon • All ages' },
     paroles: {
       fr: [
         '🟧 Orange comme la savane et la terre fertile !',
@@ -56,8 +58,9 @@ const CHANSONS_ENFANTS = [
   {
     id: 'ch3',
     icone: '🔢',
+    audioSource: require('../../assets/audio/chiffres.mp3'),
     titre: { fr: 'Chantons les Chiffres en rythme', en: 'Let’s Count in Rhythm' },
-    rythme: { fr: '🎶 Comptine Rythmée • 3 à 8 ans', en: '🎶 Rhythmic Rhyme • Ages 3 to 8' },
+    rythme: { fr: '🎹 Piano & Percussions • 3 à 8 ans', en: '🎹 Piano & Percussion • Ages 3 to 8' },
     paroles: {
       fr: [
         '1, 2, 3, nous irons au bois !',
@@ -76,8 +79,9 @@ const CHANSONS_ENFANTS = [
   {
     id: 'ch4',
     icone: '🧼',
+    audioSource: require('../../assets/audio/mains_propres.mp3'),
     titre: { fr: 'La Chanson des Mains Propres', en: 'The Clean Hands Song' },
-    rythme: { fr: '🫧 Comptine Santé • 3 à 10 ans', en: '🫧 Health Song • Ages 3 to 10' },
+    rythme: { fr: '🎸 Guitare Joyeuse • 3 à 10 ans', en: '🎸 Happy Guitar • Ages 3 to 10' },
     paroles: {
       fr: [
         '🫧 Frotte, frotte, frotte tes mains avec du savon !',
@@ -97,24 +101,29 @@ const CHANSONS_ENFANTS = [
 
 export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
   const [indexChanson, setIndexChanson] = useState(0);
-  const [enChant, setEnChant] = useState(false);
   const [ligneActive, setLigneActive] = useState(0);
   const noteAnim = useRef(new Animated.Value(0)).current;
 
   const chanson = CHANSONS_ENFANTS[indexChanson];
+  const player = useAudioPlayer(chanson.audioSource);
+  const status = useAudioPlayerStatus(player);
+  const enChant = status.playing;
 
   useEffect(() => {
+    setLigneActive(0);
     return () => {
-      Speech.stop();
-      setEnChant(false);
+      try {
+        player.pause();
+      } catch (e) {}
     };
-  }, [indexChanson, langue]);
+  }, [indexChanson]);
 
   useEffect(() => {
     if (!enChant) {
       noteAnim.setValue(0);
       return;
     }
+
     const bounce = Animated.loop(
       Animated.sequence([
         Animated.timing(noteAnim, { toValue: -8, duration: 300, useNativeDriver: true }),
@@ -125,7 +134,7 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
 
     const interval = setInterval(() => {
       setLigneActive((prev) => (prev + 1) % chanson.paroles[langue].length);
-    }, 2600);
+    }, 3000);
 
     return () => {
       bounce.stop();
@@ -133,25 +142,18 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
     };
   }, [enChant, indexChanson, langue]);
   const chanterComptine = () => {
-    Speech.stop();
     if (enChant) {
-      setEnChant(false);
+      player.pause();
       return;
     }
 
-    setLigneActive(0);
-    setEnChant(true);
-    onGagnerEtoiles(5);
+    if (status.didJustFinish) {
+      player.seekTo(0);
+    }
 
-    const texteChanson = chanson.paroles[langue].join(' ');
-    Speech.speak(texteChanson, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: 1.44,
-      rate: 0.88,
-      onDone: () => setEnChant(false),
-      onStopped: () => setEnChant(false),
-      onError: () => setEnChant(false),
-    });
+    setLigneActive(0);
+    player.play();
+    onGagnerEtoiles(5);
   };
 
   return (
@@ -165,8 +167,8 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
           </Text>
           <Text style={styles.bannerSub}>
             {langue === 'fr'
-              ? 'Chante les comptines en rythme pour apprendre vite !'
-              : 'Sing rhymes in rhythm to learn fast!'}
+              ? 'Écoute la musique avec instruments et chante en rythme !'
+              : 'Listen to the music with instruments and sing in rhythm!'}
           </Text>
         </View>
         <PersonnageAnime personnage="Mahika" enTrainDeParler={enChant} taille="petit" onPress={chanterComptine} />
@@ -180,7 +182,10 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
             <TouchableOpacity
               key={item.id}
               style={[styles.songChip, active && styles.songChipActive]}
-              onPress={() => setIndexChanson(idx)}
+              onPress={() => {
+                player.pause();
+                setIndexChanson(idx);
+              }}
             >
               <Text style={[styles.songChipText, active && styles.songChipTextActive]}>
                 {item.icone} {item.titre[langue]}
@@ -222,15 +227,15 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
           style={[styles.singBtn, enChant && styles.singBtnStop]}
           onPress={chanterComptine}
         >
-          <Feather name={enChant ? 'square' : 'music'} size={18} color="#FFFFFF" />
+          <Feather name={enChant ? 'pause' : 'music'} size={18} color="#FFFFFF" />
           <Text style={styles.singBtnText}>
             {enChant
               ? langue === 'fr'
-                ? 'Arrêter la chanson'
-                : 'Stop Song'
+                ? 'Mettre la musique en pause'
+                : 'Pause Music'
               : langue === 'fr'
-              ? '🎤 Chanter avec Dro & Mahika (+5 ⭐)'
-              : '🎤 Sing with Dro & Mahika (+5 ⭐)'}
+              ? '🎵 Lancer la chanson en musique (+5 ⭐)'
+              : '🎵 Play Song with Music (+5 ⭐)'}
           </Text>
         </TouchableOpacity>
       </View>

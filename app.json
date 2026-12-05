@@ -1,4 +1,4 @@
- {
+{
   "expo": {
     "name": "SavoirCI",
     "slug": "savoir-ci",
@@ -33,7 +33,8 @@
           "backgroundColor": "#6A1B9A"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-audio"
     ],
     "extra": {
       "eas": {
