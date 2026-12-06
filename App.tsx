@@ -1,4 +1,4 @@
-   import Feather from '@expo/vector-icons/Feather';
+    import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import * as Speech from 'expo-speech';
@@ -18,29 +18,55 @@ import LeconDuJourCard from './src/components/LeconDuJourCard';
 import { Langue } from './src/data/savoirData';
 import ChansonsScreen from './src/screens/ChansonsScreen';
 import ClasseCIScreen from './src/screens/ClasseCIScreen';
-import ConnexionScreen from './src/screens/ConnexionScreen';
+import ConnexionScreen, { TrancheAge } from './src/screens/ConnexionScreen';
+import CouleursFormesScreen from './src/screens/CouleursFormesScreen';
+import HistoiresLanguesScreen from './src/screens/HistoiresLanguesScreen';
+import JeuxEducatifsScreen from './src/screens/JeuxEducatifsScreen';
 import LireEcrireScreen from './src/screens/LireEcrireScreen';
 import MenuScreen from './src/screens/MenuScreen';
 
 type EcranActif =
   | 'accueil'
-  | 'lire'
-  | 'animaux'
-  | 'chansons'
-  | 'histoire_geo'
-  | 'sciences'
+  | 'alphabet'
   | 'maths'
+  | 'animaux'
+  | 'couleurs_formes'
+  | 'chansons'
+  | 'jeux'
+  | 'histoires'
+  | 'langues'
+  | 'sciences'
+  | 'histoire_geo'
   | 'parents';
+
+const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string }; modules: EcranActif[] }> = {
+  '3-4': {
+    titre: { fr: '🧸 3–4 ans (Découverte) : Sons, Couleurs, Animaux & Chansons', en: '🧸 Ages 3–4 (Discovery): Sounds, Colors, Animals & Songs' },
+    modules: ['couleurs_formes', 'animaux', 'chansons', 'alphabet'],
+  },
+  '5-6': {
+    titre: { fr: '🌱 5–6 ans (Éveil) : Alphabet, Chiffres, Syllabes & Ardoise', en: '🌱 Ages 5–6 (Awakening): Alphabet, Numbers, Syllables & Slate' },
+    modules: ['alphabet', 'maths', 'langues', 'jeux'],
+  },
+  '7-8': {
+    titre: { fr: '📚 7–8 ans (Apprentissage) : Lecture, Calculs, Anglais & Contes', en: '📚 Ages 7–8 (Learning): Reading, Math, English & Tales' },
+    modules: ['langues', 'maths', 'histoires', 'animaux'],
+  },
+  '9-10': {
+    titre: { fr: '🎓 9–10 ans (Perfectionnement) : Sciences, Problèmes, Grammaire & CI', en: '🎓 Ages 9–10 (Mastery): Science, Problems, Grammar & CI' },
+    modules: ['sciences', 'maths', 'langues', 'histoire_geo'],
+  },
+};
 
 export default function App() {
   const [estConnecteApp, setEstConnecteApp] = useState(false);
   const [prenomEnfant, setPrenomEnfant] = useState('');
+  const [trancheAge, setTrancheAge] = useState<TrancheAge>('5-6');
   const [ecran, setEcran] = useState<EcranActif>('accueil');
   const [langue, setLangue] = useState<Langue>('fr');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [etoilesTotales, setEtoilesTotales] = useState(0);
 
-  // Animation des jeux de lumière qui circulent autour des domaines
   const lightCycleAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -92,8 +118,18 @@ export default function App() {
     } catch (e) {}
   };
 
-  const ouvrirDomaine = async (cible: EcranActif, messageVocal: string) => {
-    // Vérifie qu'Internet est toujours actif avant d'ouvrir le domaine
+  const changerAgeRapide = () => {
+    const ordre: TrancheAge[] = ['3-4', '5-6', '7-8', '9-10'];
+    const suivant = ordre[(ordre.indexOf(trancheAge) + 1) % ordre.length];
+    setTrancheAge(suivant);
+    Speech.stop();
+    Speech.speak(
+      langue === 'fr' ? `Programme ${suivant} ans activé !` : `Ages ${suivant} program activated!`,
+      { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
+    );
+  };
+
+  const ouvrirModule = async (cible: EcranActif, messageVocal: string) => {
     try {
       const etat = await Network.getNetworkStateAsync();
       if (!etat.isConnected || etat.isInternetReachable === false) {
@@ -111,14 +147,14 @@ export default function App() {
     });
   };
 
-  // Si l'utilisateur n'est pas encore connecté ou si Internet est coupé -> Écran de Connexion obligatoire
   if (!estConnecteApp) {
     return (
       <ConnexionScreen
         langue={langue}
         onBasculerLangue={basculerLangue}
-        onConnexionReussie={(_parent, enfant) => {
+        onConnexionReussie={(_parent, enfant, age) => {
           setPrenomEnfant(enfant);
+          setTrancheAge(age);
           setEstConnecteApp(true);
         }}
       />
@@ -130,7 +166,6 @@ export default function App() {
   const textMain = isDarkMode ? '#FFFFFF' : '#212529';
   const textSub = isDarkMode ? '#D1C4E9' : '#555555';
 
-  // Deux jeux de couleurs lumineuses alternées autour des cartes
   const lumiereA = lightCycleAnim.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: ['#F77F00', '#FFD600', '#009E60'],
@@ -139,6 +174,8 @@ export default function App() {
     inputRange: [0, 0.5, 1],
     outputRange: ['#009E60', '#8E24AA', '#F77F00'],
   });
+
+  const estRecommande = (id: EcranActif) => RECOMMANDATIONS_AGE[trancheAge].modules.includes(id);
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bgMain }]}>
       <StatusBar barStyle="light-content" />
@@ -162,14 +199,17 @@ export default function App() {
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle}>SavoirCI 🇨🇮</Text>
             <Text style={styles.headerSubtitle}>
-              {langue === 'fr'
-                ? `Akwaba ${prenomEnfant} • Dro & Mahika`
-                : `Akwaba ${prenomEnfant} • Dro & Mahika`}
+              {`Akwaba ${prenomEnfant} • Dro & Mahika`}
             </Text>
           </View>
         )}
 
         <View style={styles.headerActions}>
+          {/* BOUTON DE CHANGEMENT D'ÂGE RAPIDE */}
+          <TouchableOpacity style={styles.agePillBtn} onPress={changerAgeRapide}>
+            <Text style={styles.agePillText}>🎂 {trancheAge}</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity style={styles.langBtn} onPress={basculerLangue}>
             <Text style={styles.langBtnText}>
               {langue === 'fr' ? '🇫🇷 FR' : '🇬🇧 EN'}
@@ -184,7 +224,7 @@ export default function App() {
             style={styles.parentBtn}
             onPress={() => setEcran(ecran === 'parents' ? 'accueil' : 'parents')}
           >
-            <Feather name="settings" size={16} color="#FFFFFF" />
+            <Feather name="settings" size={15} color="#FFFFFF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -194,190 +234,80 @@ export default function App() {
               setEstConnecteApp(false);
             }}
           >
-            <Feather name="log-out" size={15} color="#FFFFFF" />
+            <Feather name="log-out" size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* ÉCRAN D'ACCUEIL : LES DOMAINES AVEC JEUX DE LUMIÈRE QUI CIRCULENT AUTOUR */}
+      {/* ÉCRAN D'ACCUEIL : LES 8 GRANDS MODULES AVEC JEUX DE LUMIÈRE */}
       {ecran === 'accueil' && (
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <GuideJeu3D langue={langue} typeJeu="quiz" />
 
           <LeconDuJourCard langue={langue} />
 
+          {/* BANDEAU PROGRAMME ADAPTÉ À L'ÂGE */}
+          <TouchableOpacity style={styles.ageBanner} onPress={changerAgeRapide}>
+            <Text style={styles.ageBannerTitle}>{RECOMMANDATIONS_AGE[trancheAge].titre[langue]}</Text>
+            <Text style={styles.ageBannerSub}>
+              {langue === 'fr'
+                ? 'Touche ici pour changer la tranche d’âge (3–4, 5–6, 7–8, 9–10 ans)'
+                : 'Tap here to switch age group (3–4, 5–6, 7–8, 9–10 yrs)'}
+            </Text>
+          </TouchableOpacity>
+
           <Text style={[styles.domainHeader, { color: textMain }]}>
             {langue === 'fr'
-              ? '✨ Choisis un domaine avec Dro & Mahika :'
-              : '✨ Choose a subject with Dro & Mahika:'}
+              ? '✨ Les 8 Grands Modules avec Dro & Mahika :'
+              : '✨ The 8 Main Modules with Dro & Mahika:'}
           </Text>
 
           <View style={styles.domainsGrid}>
-            {/* 1. LIRE, COMPTER & VRAIE ARDOISE */}
+            {/* MODULE 1 : ALPHABET (Dro) */}
             <Animated.View style={[styles.glowWrapper, { borderColor: lumiereA }]}>
               <View style={styles.cardLightsRow}>
                 <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
+                {estRecommande('alphabet') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
                 <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
               </View>
               <TouchableOpacity
                 style={[styles.domainCard, { backgroundColor: bgCard }]}
                 onPress={() =>
-                  ouvrirDomaine(
-                    'lire',
+                  ouvrirModule(
+                    'alphabet',
                     langue === 'fr'
-                      ? 'Bienvenue dans l’atelier Lire A à Z, Compter jusqu’à 100 et la Vraie Ardoise !'
-                      : 'Welcome to Read A to Z, Count to 100 and the Real Slate!'
+                      ? 'Bienvenue dans le module Alphabet avec Dro ! Découvre les lettres, les sons et la vraie ardoise !'
+                      : 'Welcome to the Alphabet module with Dro! Discover letters, sounds, and the real slate!'
                   )
                 }
               >
                 <View style={[styles.domainIconBox, { backgroundColor: '#F3E5F5' }]}>
-                  <Text style={styles.domainEmoji}>✍️</Text>
+                  <Text style={styles.domainEmoji}>🔤</Text>
                 </View>
                 <Text style={[styles.domainTitle, { color: textMain }]}>
-                  {langue === 'fr' ? 'Lire & Écrire' : 'Read & Write'}
+                  {langue === 'fr' ? '1. Alphabet' : '1. Alphabet'}
                 </Text>
                 <Text style={[styles.domainSub, { color: textSub }]}>
-                  {langue === 'fr' ? 'A–Z, 1–100 & Vraie Ardoise' : 'A–Z, 1–100 & Real Slate'}
+                  {langue === 'fr' ? 'Lettres, sons & Ardoise' : 'Letters, sounds & Slate'}
                 </Text>
               </TouchableOpacity>
             </Animated.View>
 
-            {/* 2. CHANSONS & COMPTINES AVEC DRO & MAHIKA */}
-            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereB }]}>
-              <View style={styles.cardLightsRow}>
-                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#8E24AA' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
-              </View>
-              <TouchableOpacity
-                style={[styles.domainCard, { backgroundColor: bgCard }]}
-                onPress={() =>
-                  ouvrirDomaine(
-                    'chansons',
-                    langue === 'fr'
-                      ? 'Chantons ensemble les comptines avec Dro et Mahika !'
-                      : 'Let us sing songs together with Dro and Mahika!'
-                  )
-                }
-              >
-                <View style={[styles.domainIconBox, { backgroundColor: '#FCE4EC' }]}>
-                  <Text style={styles.domainEmoji}>🎶</Text>
-                </View>
-                <Text style={[styles.domainTitle, { color: textMain }]}>
-                  {langue === 'fr' ? 'Chansons' : 'Songs'}
-                </Text>
-                <Text style={[styles.domainSub, { color: textSub }]}>
-                  {langue === 'fr' ? 'Chanter avec Dro & Mahika' : 'Sing with Dro & Mahika'}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-
-            {/* 3. ANIMAUX & IMAGES */}
-            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereB }]}>
-              <View style={styles.cardLightsRow}>
-                <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
-              </View>
-              <TouchableOpacity
-                style={[styles.domainCard, { backgroundColor: bgCard }]}
-                onPress={() =>
-                  ouvrirDomaine(
-                    'animaux',
-                    langue === 'fr'
-                      ? 'Découvrons les animaux et leurs images !'
-                      : 'Let us discover animals and their pictures!'
-                  )
-                }
-              >
-                <View style={[styles.domainIconBox, { backgroundColor: '#FFF3E0' }]}>
-                  <Text style={styles.domainEmoji}>🦁</Text>
-                </View>
-                <Text style={[styles.domainTitle, { color: textMain }]}>
-                  {langue === 'fr' ? 'Animaux & Nature' : 'Animals & Nature'}
-                </Text>
-                <Text style={[styles.domainSub, { color: textSub }]}>
-                  {langue === 'fr' ? 'Images, Noms & Jeux' : 'Pictures, Names & Games'}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-
-            {/* 4. HISTOIRE & GÉOGRAPHIE CI (+ EXERCICES 30s) */}
-            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereA }]}>
-              <View style={styles.cardLightsRow}>
-                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#FFFFFF' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
-              </View>
-              <TouchableOpacity
-                style={[styles.domainCard, { backgroundColor: bgCard }]}
-                onPress={() =>
-                  ouvrirDomaine(
-                    'histoire_geo',
-                    langue === 'fr'
-                      ? 'Entrons en classe pour l’Histoire, la Géographie et les exercices de 30 secondes !'
-                      : 'Let us enter class for History, Geography and 30-second exercises!'
-                  )
-                }
-              >
-                <View style={[styles.domainIconBox, { backgroundColor: '#E8F5E9' }]}>
-                  <Text style={styles.domainEmoji}>🗺️</Text>
-                </View>
-                <Text style={[styles.domainTitle, { color: textMain }]}>
-                  {langue === 'fr' ? 'Histoire & Géo CI' : 'CI History & Geo'}
-                </Text>
-                <Text style={[styles.domainSub, { color: textSub }]}>
-                  {langue === 'fr' ? 'Leçons & Exercices 30s' : 'Lessons & 30s Exercises'}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-
-                         {/* 5. SCIENCES & BIOLOGIE (+ EXERCICES 30s) */}
-            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereA }]}>
-              <View style={styles.cardLightsRow}>
-                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#8E24AA' }]} />
-              </View>
-              <TouchableOpacity
-                style={[styles.domainCard, { backgroundColor: bgCard }]}
-                onPress={() =>
-                  ouvrirDomaine(
-                    'sciences',
-                    langue === 'fr'
-                      ? 'Découvrons la Biologie, les Sciences Physiques et les exercices de 30 secondes !'
-                      : 'Let us discover Biology, Physical Science and 30-second exercises!'
-                  )
-                }
-              >
-                <View style={[styles.domainIconBox, { backgroundColor: '#E3F2FD' }]}>
-                  <Text style={styles.domainEmoji}>🔬</Text>
-                </View>
-                <Text style={[styles.domainTitle, { color: textMain }]}>
-                  {langue === 'fr' ? 'Sciences & Bio' : 'Science & Bio'}
-                </Text>
-                <Text style={[styles.domainSub, { color: textSub }]}>
-                  {langue === 'fr' ? 'Leçons & Exercices 30s' : 'Lessons & 30s Exercises'}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
-
-            {/* 6. MATHÉMATIQUES (+ EXERCICES 30s) */}
+            {/* MODULE 2 : MATHÉMATIQUES (Dro) */}
             <Animated.View style={[styles.glowWrapper, { borderColor: lumiereB }]}>
               <View style={styles.cardLightsRow}>
                 <View style={[styles.miniBulb, { backgroundColor: '#8E24AA' }]} />
-                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
+                {estRecommande('maths') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
                 <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
               </View>
               <TouchableOpacity
                 style={[styles.domainCard, { backgroundColor: bgCard }]}
                 onPress={() =>
-                  ouvrirDomaine(
+                  ouvrirModule(
                     'maths',
                     langue === 'fr'
-                      ? 'Amusons-nous avec les Mathématiques et les exercices de 30 secondes !'
-                      : 'Let us have fun with Mathematics and 30-second exercises!'
+                      ? 'Bienvenue en Mathématiques avec Dro ! Chiffres, calculs et exercices de 30 secondes !'
+                      : 'Welcome to Mathematics with Dro! Numbers, calculations and 30-second exercises!'
                   )
                 }
               >
@@ -385,30 +315,258 @@ export default function App() {
                   <Text style={styles.domainEmoji}>➗</Text>
                 </View>
                 <Text style={[styles.domainTitle, { color: textMain }]}>
-                  {langue === 'fr' ? 'Mathématiques' : 'Mathematics'}
+                  {langue === 'fr' ? '2. Mathématiques' : '2. Mathematics'}
                 </Text>
                 <Text style={[styles.domainSub, { color: textSub }]}>
-                  {langue === 'fr' ? 'Calculs & Exercices 30s' : 'Calculations & 30s Exercises'}
+                  {langue === 'fr' ? 'Chiffres, calculs & logique' : 'Numbers, math & logic'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
+
+            {/* MODULE 3 : LES 30 ANIMAUX (Dro) */}
+            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereB }]}>
+              <View style={styles.cardLightsRow}>
+                <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
+                {estRecommande('animaux') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
+                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
+              </View>
+              <TouchableOpacity
+                style={[styles.domainCard, { backgroundColor: bgCard }]}
+                onPress={() =>
+                  ouvrirModule(
+                    'animaux',
+                    langue === 'fr'
+                      ? 'Découvrons les 30 animaux, leurs habitats et leurs cris avec Dro !'
+                      : 'Let us discover 30 animals, their habitats and sounds with Dro!'
+                  )
+                }
+              >
+                <View style={[styles.domainIconBox, { backgroundColor: '#FFF3E0' }]}>
+                  <Text style={styles.domainEmoji}>🦁</Text>
+                </View>
+                <Text style={[styles.domainTitle, { color: textMain }]}>
+                  {langue === 'fr' ? '3. Les Animaux' : '3. Animals'}
+                </Text>
+                <Text style={[styles.domainSub, { color: textSub }]}>
+                  {langue === 'fr' ? '30 noms, habitats & cris' : '30 names, habitats & sounds'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
+
+            {/* MODULE 4 : COULEURS ET FORMES (Mahika) */}
+            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereA }]}>
+              <View style={styles.cardLightsRow}>
+                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
+                {estRecommande('couleurs_formes') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
+                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
+              </View>
+              <TouchableOpacity
+                style={[styles.domainCard, { backgroundColor: bgCard }]}
+                onPress={() =>
+                  ouvrirModule(
+                    'couleurs_formes',
+                    langue === 'fr'
+                      ? 'Découvrons les couleurs et les formes géométriques avec Mahika !'
+                      : 'Let us discover colors and shapes with Mahika!'
+                  )
+                }
+              >
+                <View style={[styles.domainIconBox, { backgroundColor: '#E8F5E9' }]}>
+                  <Text style={styles.domainEmoji}>🎨</Text>
+                </View>
+                <Text style={[styles.domainTitle, { color: textMain }]}>
+                  {langue === 'fr' ? '4. Couleurs & Formes' : '4. Colors & Shapes'}
+                </Text>
+                <Text style={[styles.domainSub, { color: textSub }]}>
+                  {langue === 'fr' ? 'Reconnaissance & Association' : 'Recognition & Matching'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
+            {/* MODULE 5 : CHANSONS (Dro & Mahika) */}
+            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereA }]}>
+              <View style={styles.cardLightsRow}>
+                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
+                {estRecommande('chansons') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
+                <View style={[styles.miniBulb, { backgroundColor: '#8E24AA' }]} />
+              </View>
+              <TouchableOpacity
+                style={[styles.domainCard, { backgroundColor: bgCard }]}
+                onPress={() =>
+                  ouvrirModule(
+                    'chansons',
+                    langue === 'fr'
+                      ? 'Chantons les comptines en musique avec Dro et Mahika !'
+                      : 'Let us sing songs with music alongside Dro and Mahika!'
+                  )
+                }
+              >
+                <View style={[styles.domainIconBox, { backgroundColor: '#FCE4EC' }]}>
+                  <Text style={styles.domainEmoji}>🎶</Text>
+                </View>
+                <Text style={[styles.domainTitle, { color: textMain }]}>
+                  {langue === 'fr' ? '5. Chansons' : '5. Songs'}
+                </Text>
+                <Text style={[styles.domainSub, { color: textSub }]}>
+                  {langue === 'fr' ? 'Comptines FR & Anglais' : 'FR & English Rhymes'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
+
+            {/* MODULE 6 : JEUX ÉDUCATIFS (Mahika) */}
+            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereB }]}>
+              <View style={styles.cardLightsRow}>
+                <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
+                {estRecommande('jeux') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
+                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
+              </View>
+              <TouchableOpacity
+                style={[styles.domainCard, { backgroundColor: bgCard }]}
+                onPress={() =>
+                  ouvrirModule(
+                    'jeux',
+                    langue === 'fr'
+                      ? 'Amusons-nous avec les jeux de mémoire et les puzzles avec Mahika !'
+                      : 'Let us have fun with memory games and puzzles with Mahika!'
+                  )
+                }
+              >
+                <View style={[styles.domainIconBox, { backgroundColor: '#FFFDE7' }]}>
+                  <Text style={styles.domainEmoji}>🧩</Text>
+                </View>
+                <Text style={[styles.domainTitle, { color: textMain }]}>
+                  {langue === 'fr' ? '6. Jeux Éducatifs' : '6. Educational Games'}
+                </Text>
+                <Text style={[styles.domainSub, { color: textSub }]}>
+                  {langue === 'fr' ? 'Mémoire, puzzles & logique' : 'Memory, puzzles & logic'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
+
+            {/* MODULE 7 : HISTOIRES & CONTES AFRICAINS (Mahika) */}
+            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereB }]}>
+              <View style={styles.cardLightsRow}>
+                <View style={[styles.miniBulb, { backgroundColor: '#F77F00' }]} />
+                {estRecommande('histoires') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
+                <View style={[styles.miniBulb, { backgroundColor: '#FFD600' }]} />
+              </View>
+              <TouchableOpacity
+                style={[styles.domainCard, { backgroundColor: bgCard }]}
+                onPress={() =>
+                  ouvrirModule(
+                    'histoires',
+                    langue === 'fr'
+                      ? 'Écoutons les beaux contes africains illustrés racontés par Mahika !'
+                      : 'Let us listen to illustrated African tales told by Mahika!'
+                  )
+                }
+              >
+                <View style={[styles.domainIconBox, { backgroundColor: '#FFF8E1' }]}>
+                  <Text style={styles.domainEmoji}>📖</Text>
+                </View>
+                <Text style={[styles.domainTitle, { color: textMain }]}>
+                  {langue === 'fr' ? '7. Histoires' : '7. Stories'}
+                </Text>
+                <Text style={[styles.domainSub, { color: textSub }]}>
+                  {langue === 'fr' ? 'Contes africains illustrés' : 'Illustrated African tales'}
+                </Text>
+              </TouchableOpacity>
+            </Animated.View>
+
+            {/* MODULE 8 : FRANÇAIS ET ANGLAIS (Mahika) */}
+            <Animated.View style={[styles.glowWrapper, { borderColor: lumiereA }]}>
+              <View style={styles.cardLightsRow}>
+                <View style={[styles.miniBulb, { backgroundColor: '#8E24AA' }]} />
+                {estRecommande('langues') && <Text style={styles.recTag}>⭐ Conseillé</Text>}
+                <View style={[styles.miniBulb, { backgroundColor: '#009E60' }]} />
+              </View>
+              <TouchableOpacity
+                style={[styles.domainCard, { backgroundColor: bgCard }]}
+                onPress={() =>
+                  ouvrirModule(
+                    'langues',
+                    langue === 'fr'
+                      ? 'Apprenons le Français et l’Anglais ensemble avec Mahika !'
+                      : 'Let us learn French and English together with Mahika!'
+                  )
+                }
+              >
+                <View style={[styles.domainIconBox, { backgroundColor: '#E3F2FD' }]}>
+                  <Text style={styles.domainEmoji}>🗣️</Text>
+                </View>
+                <Text style={[styles.domainTitle, { color: textMain }]}>
+                  {langue === 'fr' ? '8. Français & Anglais' : '8. French & English'}
+                </Text>
+                <Text style={[styles.domainSub, { color: textSub }]}>
+                  {langue === 'fr' ? 'Syllabes, vocabulaire, grammaire' : 'Syllables, words & grammar'}
                 </Text>
               </TouchableOpacity>
             </Animated.View>
           </View>
+
+          {/* BARRE BONUS : SCIENCES & HISTOIRE-GÉO CI (POUR LES 7-10 ANS & CURIEUX) */}
+          <View style={styles.bonusRow}>
+            <TouchableOpacity
+              style={styles.bonusChip}
+              onPress={() =>
+                ouvrirModule(
+                  'sciences',
+                  langue === 'fr'
+                    ? 'Entrons en classe de Sciences avec Dro !'
+                    : 'Let us enter Science class with Dro!'
+                )
+              }
+            >
+              <Text style={styles.bonusChipText}>
+                🔬 {langue === 'fr' ? 'Sciences & Bio (30s)' : 'Science & Bio (30s)'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.bonusChip, { backgroundColor: '#009E60' }]}
+              onPress={() =>
+                ouvrirModule(
+                  'histoire_geo',
+                  langue === 'fr'
+                    ? 'Découvrons l’Histoire et la Géographie de la Côte d’Ivoire !'
+                    : 'Let us discover Côte d’Ivoire History and Geography!'
+                )
+              }
+            >
+              <Text style={styles.bonusChipText}>
+                🇨🇮 {langue === 'fr' ? 'Histoire & Géo CI' : 'CI History & Geo'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       )}
 
-      {/* ÉCRANS DES DOMAINES */}
+      {/* AFFICHAGE DES 8 MODULES */}
       <View style={{ flex: ecran === 'accueil' ? 0 : 1 }}>
-        {(ecran === 'lire' || ecran === 'animaux') && (
+        {(ecran === 'alphabet' || ecran === 'animaux') && (
           <LireEcrireScreen
             langue={langue}
             onGagnerEtoiles={ajouterEtoiles}
             atelierInitial={ecran === 'animaux' ? 'animaux' : 'alphabet'}
           />
         )}
+        {ecran === 'couleurs_formes' && (
+          <CouleursFormesScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+        )}
         {ecran === 'chansons' && (
           <ChansonsScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
         )}
-        {(ecran === 'histoire_geo' || ecran === 'sciences' || ecran === 'maths') && (
+        {ecran === 'jeux' && (
+          <JeuxEducatifsScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+        )}
+        {(ecran === 'histoires' || ecran === 'langues') && (
+          <HistoiresLanguesScreen
+            langue={langue}
+            trancheAge={trancheAge}
+            ongletInitial={ecran === 'langues' ? 'langues' : 'histoires'}
+            onGagnerEtoiles={ajouterEtoiles}
+          />
+        )}
+        {(ecran === 'maths' || ecran === 'sciences' || ecran === 'histoire_geo') && (
           <ClasseCIScreen
             langue={langue}
             domaineActif={ecran}
@@ -434,84 +592,104 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: '#6A1B9A',
     paddingTop: 44,
-    paddingBottom: 16,
-    paddingHorizontal: 14,
+    paddingBottom: 14,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
   },
-  headerTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: 'bold' },
-  headerSubtitle: { color: '#E1BEE7', fontSize: 11, marginTop: 2 },
+  headerTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: 'bold' },
+  headerSubtitle: { color: '#E1BEE7', fontSize: 10.5, marginTop: 2 },
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 16,
-    gap: 6,
-  },
-  backBtnText: { color: '#6A1B9A', fontWeight: 'bold', fontSize: 13 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  langBtn: {
-    backgroundColor: '#8E24AA',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E1BEE7',
+    gap: 4,
   },
-  langBtnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 11 },
-  starBadge: { backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 14 },
-  starBadgeText: { color: '#6A1B9A', fontWeight: 'bold', fontSize: 11 },
-  parentBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#8E24AA',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E1BEE7',
-  },
-  scrollContent: { padding: 14, paddingBottom: 40 },
-  domainHeader: { fontSize: 15, fontWeight: 'bold', marginTop: 14, marginBottom: 12, paddingHorizontal: 4 },
-  domainsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
-  glowWrapper: {
-    width: '48%',
-    borderRadius: 20,
-    borderWidth: 3,
-    paddingTop: 4,
-    backgroundColor: 'rgba(255, 214, 0, 0.08)',
-    elevation: 4,
-  },
-  cardLightsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 16,
-    marginBottom: 4,
-  },
-  miniBulb: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  domainCard: {
-    borderRadius: 17,
-    padding: 12,
-    alignItems: 'center',
-  },
-  domainIconBox: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  domainEmoji: { fontSize: 27 },
-  domainTitle: { fontSize: 14, fontWeight: 'bold', textAlign: 'center' },
-  domainSub: { fontSize: 11, textAlign: 'center', marginTop: 3, lineHeight: 15 },
+  backBtnText: { color: '#6A1B9A', fontWeight: 'bold', fontSize: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  agePillBtn: {
+    backgroundColor: '#F77F00',
+paddingHorizontal: 7,
+paddingVertical: 5,
+borderRadius: 12,
+},
+agePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 10.5 },
+langBtn: {
+backgroundColor: '#8E24AA',
+paddingHorizontal: 7,
+paddingVertical: 5,
+borderRadius: 12,
+borderWidth: 1,
+borderColor: '#E1BEE7',
+},
+langBtnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 10.5 },
+starBadge: { backgroundColor: '#FFFFFF', paddingHorizontal: 7, paddingVertical: 5, borderRadius: 12 },
+starBadgeText: { color: '#6A1B9A', fontWeight: 'bold', fontSize: 10.5 },
+parentBtn: {
+width: 29,
+height: 29,
+borderRadius: 15,
+backgroundColor: '#8E24AA',
+justifyContent: 'center',
+alignItems: 'center',
+borderWidth: 1,
+borderColor: '#E1BEE7',
+},
+scrollContent: { padding: 14, paddingBottom: 40 },
+ageBanner: {
+backgroundColor: '#FFF8E1',
+borderRadius: 14,
+padding: 10,
+marginTop: 6,
+borderWidth: 1.5,
+borderColor: '#FFD54F',
+},
+ageBannerTitle: { fontSize: 12, fontWeight: 'bold', color: '#4E342E' },
+ageBannerSub: { fontSize: 10.5, color: '#E65100', marginTop: 2, fontWeight: '600' },
+domainHeader: { fontSize: 14.5, fontWeight: 'bold', marginTop: 12, marginBottom: 10, paddingHorizontal: 2 },
+domainsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 11 },
+glowWrapper: {
+width: '48%',
+borderRadius: 20,
+borderWidth: 3,
+paddingTop: 4,
+backgroundColor: 'rgba(255, 214, 0, 0.08)',
+elevation: 4,
+},
+cardLightsRow: {
+flexDirection: 'row',
+justifyContent: 'space-between',
+alignItems: 'center',
+paddingHorizontal: 10,
+marginBottom: 4,
+},
+miniBulb: { width: 7, height: 7, borderRadius: 4 },
+recTag: { fontSize: 9.5, fontWeight: 'bold', color: '#E65100' },
+domainCard: { borderRadius: 17, padding: 10, alignItems: 'center' },
+domainIconBox: {
+width: 50,
+height: 50,
+borderRadius: 25,
+justifyContent: 'center',
+alignItems: 'center',
+marginBottom: 6,
+},
+domainEmoji: { fontSize: 25 },
+domainTitle: { fontSize: 13, fontWeight: 'bold', textAlign: 'center' },
+domainSub: { fontSize: 10.5, textAlign: 'center', marginTop: 2, lineHeight: 14 },
+bonusRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
+bonusChip: {
+flex: 1,
+backgroundColor: '#6A1B9A',
+paddingVertical: 11,
+borderRadius: 14,
+alignItems: 'center',
+},
+bonusChipText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: 'bold' },
 });

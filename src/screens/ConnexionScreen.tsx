@@ -1,4 +1,4 @@
- import Feather from '@expo/vector-icons/Feather';
+  import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Network from 'expo-network';
@@ -19,18 +19,28 @@ import {
 } from 'react-native';
 import { Langue } from '../data/savoirData';
 
+export type TrancheAge = '3-4' | '5-6' | '7-8' | '9-10';
+
 interface Props {
   langue: Langue;
   onBasculerLangue: () => void;
-  onConnexionReussie: (nomFamille: string, prenomEnfant: string) => void;
+  onConnexionReussie: (nomFamille: string, prenomEnfant: string, age: TrancheAge) => void;
 }
 
 interface CompteSauvegarde {
   nomParent: string;
   prenomEnfant: string;
+  trancheAge: TrancheAge;
   identifiant: string;
   motDePasse: string;
 }
+
+const NIVEAUX_AGE: { id: TrancheAge; label: string; niveau: { fr: string; en: string }; emoji: string }[] = [
+  { id: '3-4', label: '3–4 ans', niveau: { fr: 'Découverte', en: 'Discovery' }, emoji: '🧸' },
+  { id: '5-6', label: '5–6 ans', niveau: { fr: 'Éveil', en: 'Awakening' }, emoji: '🌱' },
+  { id: '7-8', label: '7–8 ans', niveau: { fr: 'Apprentissage', en: 'Learning' }, emoji: '📚' },
+  { id: '9-10', label: '9–10 ans', niveau: { fr: 'Perfectionnement', en: 'Mastery' }, emoji: '🎓' },
+];
 
 export default function ConnexionScreen({
   langue,
@@ -45,6 +55,7 @@ export default function ConnexionScreen({
 
   const [nomParent, setNomParent] = useState('');
   const [prenomEnfant, setPrenomEnfant] = useState('');
+  const [trancheAge, setTrancheAge] = useState<TrancheAge>('5-6');
   const [identifiant, setIdentifiant] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [erreurForm, setErreurForm] = useState('');
@@ -71,6 +82,7 @@ export default function ConnexionScreen({
         const parsed: CompteSauvegarde = JSON.parse(saved);
         setCompteExistant(parsed);
         setIdentifiant(parsed.identifiant);
+        if (parsed.trancheAge) setTrancheAge(parsed.trancheAge);
         setModeAuth('connexion');
       }
       const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -94,15 +106,15 @@ export default function ConnexionScreen({
     }
   };
 
-  const ouvrirSession = (parent: string, enfant: string) => {
+  const ouvrirSession = (parent: string, enfant: string, age: TrancheAge) => {
     Speech.stop();
     Speech.speak(
       langue === 'fr'
-        ? `Akwaba ${enfant} ! Bienvenue dans SavoirCI avec Dro et Mahika !`
-        : `Akwaba ${enfant}! Welcome to SavoirCI with Dro and Mahika!`,
+        ? `Akwaba ${enfant} ! Ton espace ${age} ans est prêt avec Dro et Mahika !`
+        : `Akwaba ${enfant}! Your ${age} years space is ready with Dro and Mahika!`,
       { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.38, rate: 0.95 }
     );
-    onConnexionReussie(parent, enfant);
+    onConnexionReussie(parent, enfant, age);
   };
 
   const connecterAvecBiometrie = async () => {
@@ -128,7 +140,11 @@ export default function ConnexionScreen({
     });
 
     if (resultat.success) {
-      ouvrirSession(compteExistant.nomParent, compteExistant.prenomEnfant);
+      ouvrirSession(
+        compteExistant.nomParent,
+        compteExistant.prenomEnfant,
+        compteExistant.trancheAge || trancheAge
+      );
     } else {
       setErreurForm(
         langue === 'fr'
@@ -154,21 +170,22 @@ export default function ConnexionScreen({
       }
 
       const nouveauCompte: CompteSauvegarde = {
-        nomParent: nomParent.trim() || (langue === 'fr' ? 'Parent' : 'Parent'),
+        nomParent: nomParent.trim() || 'Parent',
         prenomEnfant: prenomEnfant.trim(),
+        trancheAge,
         identifiant: identifiant.trim(),
         motDePasse: motDePasse.trim(),
       };
 
       await AsyncStorage.setItem('savoir_ci_compte_famille', JSON.stringify(nouveauCompte));
       setCompteExistant(nouveauCompte);
-      ouvrirSession(nouveauCompte.nomParent, nouveauCompte.prenomEnfant);
+      ouvrirSession(nouveauCompte.nomParent, nouveauCompte.prenomEnfant, nouveauCompte.trancheAge);
     } else {
       if (!compteExistant) {
         setErreurForm(
           langue === 'fr'
-            ? 'Aucun compte trouvé sur ce téléphone. Clique sur « Créer un compte ».'
-            : 'No account found on this phone. Tap "Create Account".'
+            ? 'Aucun compte trouvé. Clique sur « Créer un compte ».'
+            : 'No account found. Tap "Create Account".'
         );
         return;
       }
@@ -185,7 +202,11 @@ export default function ConnexionScreen({
         return;
       }
 
-      ouvrirSession(compteExistant.nomParent, compteExistant.prenomEnfant);
+      ouvrirSession(
+        compteExistant.nomParent,
+        compteExistant.prenomEnfant,
+        compteExistant.trancheAge || trancheAge
+      );
     }
   };
 
@@ -232,8 +253,8 @@ export default function ConnexionScreen({
           </Text>
           <Text style={styles.welcomeSub}>
             {langue === 'fr'
-              ? 'L’école interactive à la maison avec Dro & Mahika'
-              : 'Interactive home school with Dro & Mahika'}
+              ? 'Dro & Mahika t’accompagnent selon ton âge'
+              : 'Dro & Mahika guide you according to your age'}
           </Text>
         </Animated.View>
 
@@ -275,7 +296,6 @@ export default function ConnexionScreen({
               </Text>
             </View>
 
-            {/* BASCULE CRÉER UN COMPTE / SE CONNECTER */}
             <View style={styles.tabSwitchRow}>
               <TouchableOpacity
                 style={[styles.tabBtn, modeAuth === 'inscription' && styles.tabBtnActive]}
@@ -304,6 +324,30 @@ export default function ConnexionScreen({
 
             {modeAuth === 'inscription' && (
               <>
+                <Text style={styles.label}>
+                  {langue === 'fr' ? '🎂 Choisis l’âge de l’enfant *' : '🎂 Select Child’s Age *'}
+                </Text>
+                <View style={styles.ageGrid}>
+                  {NIVEAUX_AGE.map((niv) => {
+                    const active = trancheAge === niv.id;
+                    return (
+                      <TouchableOpacity
+                        key={niv.id}
+                        style={[styles.ageCard, active && styles.ageCardActive]}
+                        onPress={() => setTrancheAge(niv.id)}
+                      >
+                        <Text style={{ fontSize: 18 }}>{niv.emoji}</Text>
+                        <Text style={[styles.ageLabel, active && { color: '#FFFFFF' }]}>
+                          {niv.label}
+                        </Text>
+                        <Text style={[styles.ageSub, active && { color: '#FFE082' }]}>
+                          {niv.niveau[langue]}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
                 <Text style={styles.label}>
                   {langue === 'fr' ? 'Prénom de l’enfant *' : 'Child’s First Name *'}
                 </Text>
@@ -359,15 +403,14 @@ export default function ConnexionScreen({
               <Text style={styles.primaryBtnText}>
                 {modeAuth === 'inscription'
                   ? langue === 'fr'
-                    ? 'Créer mon compte & Entrer'
-                    : 'Create Account & Enter'
+                    ? 'Créer mon compte & Commencer'
+                    : 'Create Account & Start'
                   : langue === 'fr'
                   ? 'Se connecter à SavoirCI'
                   : 'Sign In to SavoirCI'}
               </Text>
             </TouchableOpacity>
 
-            {/* BOUTON BIOMÉTRIE (EMPREINTE / VISAGE) */}
             {biometrieDisponible && (
               <TouchableOpacity style={styles.bioBtn} onPress={connecterAvecBiometrie}>
                 <Feather name="shield" size={18} color="#6A1B9A" />
@@ -387,12 +430,12 @@ export default function ConnexionScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#6A1B9A' },
-  scrollContent: { padding: 18, paddingTop: 44, paddingBottom: 40 },
+  scrollContent: { padding: 16, paddingTop: 42, paddingBottom: 40 },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   brandBadge: { color: '#FFFFFF', fontSize: 22, fontWeight: 'bold' },
   langBtn: {
@@ -407,66 +450,66 @@ const styles = StyleSheet.create({
   lightFrame: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 14,
+    padding: 12,
     alignItems: 'center',
     borderWidth: 4,
-    marginBottom: 14,
+    marginBottom: 12,
     elevation: 6,
   },
   bulbsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     width: '100%',
-    marginBottom: 6,
+    marginBottom: 4,
   },
   bulb: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     borderWidth: 1,
     borderColor: '#6A1B9A',
   },
-  heroImage: { width: 135, height: 135, marginVertical: 2 },
-  welcomeTitle: { fontSize: 19, fontWeight: 'bold', color: '#6A1B9A', marginTop: 2 },
-  welcomeSub: { fontSize: 12, color: '#555555', textAlign: 'center', marginTop: 2 },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 16,
-    elevation: 4,
-  },
-  checkingText: { textAlign: 'center', color: '#6A1B9A', fontWeight: 'bold', marginTop: 12 },
-  offlineIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#FFEBEE',
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'center',
-    marginBottom: 10,
-  },
-  offlineTitle: { fontSize: 17, fontWeight: 'bold', color: '#C62828', textAlign: 'center' },
-  offlineDesc: {
-    fontSize: 13,
-    color: '#444444',
-    textAlign: 'center',
-    lineHeight: 19,
-    marginVertical: 10,
-  },
-  retryBtn: {
-    backgroundColor: '#C62828',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 13,
-    borderRadius: 14,
-    gap: 8,
-    marginTop: 6,
-  },
-  onlinePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  heroImage: { width: 120, height: 120, marginVertical: 2 },
+  welcomeTitle: { fontSize: 18, fontWeight: 'bold', color: '#6A1B9A', marginTop: 2 },
+welcomeSub: { fontSize: 11.5, color: '#555555', textAlign: 'center', marginTop: 2 },
+card: {
+backgroundColor: '#FFFFFF',
+borderRadius: 22,
+padding: 16,
+elevation: 4,
+},
+checkingText: { textAlign: 'center', color: '#6A1B9A', fontWeight: 'bold', marginTop: 12 },
+offlineIcon: {
+width: 60,
+height: 60,
+borderRadius: 30,
+backgroundColor: '#FFEBEE',
+justifyContent: 'center',
+alignItems: 'center',
+alignSelf: 'center',
+marginBottom: 10,
+},
+offlineTitle: { fontSize: 17, fontWeight: 'bold', color: '#C62828', textAlign: 'center' },
+offlineDesc: {
+fontSize: 13,
+color: '#444444',
+textAlign: 'center',
+lineHeight: 19,
+marginVertical: 10,
+},
+retryBtn: {
+backgroundColor: '#C62828',
+flexDirection: 'row',
+alignItems: 'center',
+justifyContent: 'center',
+paddingVertical: 13,
+borderRadius: 14,
+gap: 8,
+marginTop: 6,
+},
+onlinePill: {
+flexDirection: 'row',
+alignItems: 'center',
 alignSelf: 'center',
 backgroundColor: '#E8F5E9',
 paddingHorizontal: 12,
@@ -490,6 +533,20 @@ borderColor: '#CE93D8',
 tabBtnActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
 tabBtnText: { fontSize: 12, fontWeight: 'bold', color: '#6A1B9A' },
 tabBtnTextActive: { color: '#FFFFFF' },
+ageGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
+ageCard: {
+width: '48%',
+backgroundColor: '#F8F5FC',
+borderRadius: 12,
+paddingVertical: 8,
+paddingHorizontal: 6,
+alignItems: 'center',
+borderWidth: 1.5,
+borderColor: '#CE93D8',
+},
+ageCardActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
+ageLabel: { fontSize: 13, fontWeight: 'bold', color: '#6A1B9A', marginTop: 2 },
+ageSub: { fontSize: 10.5, fontWeight: '600', color: '#E65100' },
 label: { fontSize: 12, fontWeight: 'bold', color: '#4A148C', marginBottom: 4, marginTop: 8 },
 input: {
 backgroundColor: '#F8F5FC',

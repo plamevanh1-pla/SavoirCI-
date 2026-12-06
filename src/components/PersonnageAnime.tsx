@@ -4,6 +4,7 @@ import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native
 interface Props {
   personnage: 'koffi' | 'aya' | 'Dro' | 'Mahika';
   enTrainDeParler?: boolean;
+  applaudit?: boolean;
   onPress?: () => void;
   taille?: 'petit' | 'grand';
 }
@@ -11,11 +12,13 @@ interface Props {
 export default function PersonnageAnime({
   personnage,
   enTrainDeParler = false,
+  applaudit = false,
   onPress,
   taille = 'grand',
 }: Props) {
   const rebondAnim = useRef(new Animated.Value(0)).current;
   const balancementAnim = useRef(new Animated.Value(0)).current;
+  const bravoScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     const boucleDouce = Animated.loop(
@@ -30,19 +33,30 @@ export default function PersonnageAnime({
   }, []);
 
   useEffect(() => {
-    if (enTrainDeParler) {
+    if (enTrainDeParler || applaudit) {
       const boucleParole = Animated.loop(
         Animated.sequence([
-          Animated.timing(rebondAnim, { toValue: -8, duration: 220, useNativeDriver: true }),
-          Animated.timing(rebondAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
+          Animated.timing(rebondAnim, { toValue: -9, duration: 200, useNativeDriver: true }),
+          Animated.timing(rebondAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
+        ])
+      );
+      const boucleBravo = Animated.loop(
+        Animated.sequence([
+          Animated.timing(bravoScale, { toValue: 1.15, duration: 220, useNativeDriver: true }),
+          Animated.timing(bravoScale, { toValue: 1, duration: 220, useNativeDriver: true }),
         ])
       );
       boucleParole.start();
-      return () => boucleParole.stop();
+      if (applaudit) boucleBravo.start();
+      return () => {
+        boucleParole.stop();
+        boucleBravo.stop();
+      };
     } else {
       rebondAnim.setValue(0);
+      bravoScale.setValue(1);
     }
-  }, [enTrainDeParler]);
+  }, [enTrainDeParler, applaudit]);
 
   const rotation = balancementAnim.interpolate({
     inputRange: [-1, 1],
@@ -54,6 +68,12 @@ export default function PersonnageAnime({
 
   return (
     <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={styles.wrapper}>
+      {applaudit && (
+        <Animated.View style={[styles.clapBubble, { transform: [{ scale: bravoScale }] }]}>
+          <Text style={styles.clapText}>👏 Bravo ! 🎉</Text>
+        </Animated.View>
+      )}
+
       <Animated.View
         style={[
           styles.avatarBox,
@@ -62,8 +82,14 @@ export default function PersonnageAnime({
             height: dim,
             borderRadius: dim / 2,
             backgroundColor: estGarcon ? '#FFF3E0' : '#F3E5F5',
-            borderColor: enTrainDeParler ? '#2E7D32' : estGarcon ? '#F57C00' : '#8E24AA',
-            transform: [{ translateY: rebondAnim }, { rotate: rotation }],
+            borderColor: applaudit
+              ? '#FFD600'
+              : enTrainDeParler
+              ? '#2E7D32'
+              : estGarcon
+              ? '#F57C00'
+              : '#8E24AA',
+            transform: [{ translateY: rebondAnim }, { rotate: rotation }, { scale: bravoScale }],
           },
         ]}
       >
@@ -86,7 +112,15 @@ export default function PersonnageAnime({
 }
 
 const styles = StyleSheet.create({
-  wrapper: { alignItems: 'center' },
+  wrapper: { alignItems: 'center', position: 'relative' },
+  clapBubble: {
+    backgroundColor: '#2E7D32',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+    marginBottom: 4,
+  },
+  clapText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: 'bold' },
   avatarBox: {
     borderWidth: 2.5,
     justifyContent: 'center',
@@ -104,4 +138,3 @@ const styles = StyleSheet.create({
   tenueText: { color: '#FFFFFF', fontSize: 7.5, fontWeight: 'bold' },
   nameLabel: { fontSize: 11.5, fontWeight: 'bold', color: '#4A148C', marginTop: 6 },
 });
-

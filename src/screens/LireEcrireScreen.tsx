@@ -1,9 +1,10 @@
-  import Feather from '@expo/vector-icons/Feather';
+   import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
 import { PanResponder, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import PersonnageAnime from '../components/PersonnageAnime';
+import { ANIMAUX_COMPLETS_DATA } from '../data/modulesData';
 import { Langue } from '../data/savoirData';
 
 interface Props {
@@ -41,16 +42,6 @@ const ALPHABET_COMPLET = [
   { lettre: 'Z', emoji: '🦓', mot: { fr: 'Zèbre', en: 'Zebra' } },
 ];
 
-const ANIMAUX_EXERCICES = [
-  { emoji: '🐘', nom: { fr: 'Éléphant', en: 'Elephant' }, options: { fr: ['Lion', 'Éléphant', 'Tortue'], en: ['Lion', 'Elephant', 'Turtle'] }, bonne: 1 },
-  { emoji: '🦁', nom: { fr: 'Lion', en: 'Lion' }, options: { fr: ['Lion', 'Poisson', 'Singe'], en: ['Lion', 'Fish', 'Monkey'] }, bonne: 0 },
-  { emoji: '🦒', nom: { fr: 'Girafe', en: 'Giraffe' }, options: { fr: ['Crocodile', 'Perroquet', 'Girafe'], en: ['Crocodile', 'Parrot', 'Giraffe'] }, bonne: 2 },
-  { emoji: '🐢', nom: { fr: 'Tortue', en: 'Turtle' }, options: { fr: ['Tortue', 'Éléphant', 'Lion'], en: ['Turtle', 'Elephant', 'Lion'] }, bonne: 0 },
-  { emoji: '🐊', nom: { fr: 'Crocodile', en: 'Crocodile' }, options: { fr: ['Singe', 'Crocodile', 'Girafe'], en: ['Monkey', 'Crocodile', 'Giraffe'] }, bonne: 1 },
-  { emoji: '🦜', nom: { fr: 'Perroquet', en: 'Parrot' }, options: { fr: ['Poisson', 'Tortue', 'Perroquet'], en: ['Fish', 'Turtle', 'Parrot'] }, bonne: 2 },
-  { emoji: '🦓', nom: { fr: 'Zèbre', en: 'Zebra' }, options: { fr: ['Zèbre', 'Chien', 'Chat'], en: ['Zebra', 'Dog', 'Cat'] }, bonne: 0 },
-];
-
 const MODELES_ANIMAUX = [
   { emoji: '🐟', label: { fr: 'Un Poisson', en: 'A Fish' } },
   { emoji: '🐢', label: { fr: 'Une Tortue', en: 'A Turtle' } },
@@ -68,11 +59,15 @@ interface TraitDessin {
 export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierInitial = 'alphabet' }: Props) {
   const [atelier, setAtelier] = useState<'alphabet' | 'chiffres' | 'animaux' | 'ecrire'>(atelierInitial);
   const [quiParle, setQuiParle] = useState<'Dro' | 'Mahika' | null>(null);
+  const [bravo, setBravo] = useState(false);
 
   const [lettreActive, setLettreActive] = useState(ALPHABET_COMPLET[0]);
   const [chiffreActif, setChiffreActif] = useState(1);
 
-  const [indexAnimal, setIndexAnimal] = useState(0);
+  // Module 30 Animaux (Encyclopédie Noms + Cris + Habitats + Quiz)
+  const [modeAnimaux, setModeAnimaux] = useState<'decouvrir' | 'quiz'>('decouvrir');
+  const [animalSelectionne, setAnimalSelectionne] = useState(ANIMAUX_COMPLETS_DATA[0]);
+  const [indexQuizAnimal, setIndexQuizAnimal] = useState(0);
   const [choixAnimal, setChoixAnimal] = useState<number | null>(null);
 
   const [typeModeleArdoise, setTypeModeleArdoise] = useState<'lettre' | 'nombre' | 'animal'>('lettre');
@@ -93,19 +88,30 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
     return () => {
       Speech.stop();
       setQuiParle(null);
+      setBravo(false);
     };
   }, [atelier, langue]);
 
-  const parlerEnfant = (enfant: 'Dro' | 'Mahika', texte: string) => {
+  const parlerEnfant = (enfant: 'Dro' | 'Mahika', texte: string, avecBravo = false) => {
     Speech.stop();
     setQuiParle(enfant);
+    setBravo(avecBravo);
     Speech.speak(texte, {
       language: langue === 'fr' ? 'fr-FR' : 'en-US',
       pitch: enfant === 'Dro' ? 1.32 : 1.48,
       rate: 0.95,
-      onDone: () => setQuiParle(null),
-      onStopped: () => setQuiParle(null),
-      onError: () => setQuiParle(null),
+      onDone: () => {
+        setQuiParle(null);
+        setBravo(false);
+      },
+      onStopped: () => {
+        setQuiParle(null);
+        setBravo(false);
+      },
+      onError: () => {
+        setQuiParle(null);
+        setBravo(false);
+      },
     });
   };
 
@@ -135,8 +141,6 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
       },
     })
   ).current;
-  const animalActuel = ANIMAUX_EXERCICES[indexAnimal];
-
   const getModeleArdoise = () => {
     if (typeModeleArdoise === 'lettre') {
       const item = ALPHABET_COMPLET[indexModeleArdoise % ALPHABET_COMPLET.length];
@@ -152,23 +156,33 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
 
   const modeleCourant = getModeleArdoise();
 
+  // Quiz dynamique basé sur les 30 animaux
+  const animalQuizActuel = ANIMAUX_COMPLETS_DATA[indexQuizAnimal % ANIMAUX_COMPLETS_DATA.length];
+  const optionFausse1 = ANIMAUX_COMPLETS_DATA[(indexQuizAnimal + 5) % ANIMAUX_COMPLETS_DATA.length];
+  const optionFausse2 = ANIMAUX_COMPLETS_DATA[(indexQuizAnimal + 12) % ANIMAUX_COMPLETS_DATA.length];
+  const indexBonneReponseAnimal = indexQuizAnimal % 3;
+  const optionsAnimalActuel = [optionFausse1, optionFausse2];
+  optionsAnimalActuel.splice(indexBonneReponseAnimal, 0, animalQuizActuel);
+
   const validerAnimal = (idx: number) => {
     if (choixAnimal !== null) return;
     setChoixAnimal(idx);
-    if (idx === animalActuel.bonne) {
+    if (idx === indexBonneReponseAnimal) {
       onGagnerEtoiles(5);
       parlerEnfant(
         'Mahika',
         langue === 'fr'
-          ? `Bravo ! C’est bien un ${animalActuel.nom.fr} !`
-          : `Great job! It is an ${animalActuel.nom.en}!`
+          ? `Bravo ! C’est bien ${animalQuizActuel.nom.fr} ! ${animalQuizActuel.cri.fr}`
+          : `Great job! It is ${animalQuizActuel.nom.en}! ${animalQuizActuel.cri.en}`,
+        true
       );
     } else {
       parlerEnfant(
         'Dro',
         langue === 'fr'
-          ? `Essaie encore ! Cet animal s’appelle ${animalActuel.nom.fr}.`
-          : `Try again! This animal is called ${animalActuel.nom.en}.`
+          ? `Essaie encore ! Cet animal est ${animalQuizActuel.nom.fr}.`
+          : `Try again! This animal is ${animalQuizActuel.nom.en}.`,
+        false
       );
     }
   };
@@ -191,9 +205,9 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
     setIndexModeleArdoise(suivant);
 
     if (typeModeleArdoise === 'lettre') {
-      parlerEnfant('Mahika', ALPHABET_COMPLET[suivant].lettre);
+      parlerEnfant('Dro', ALPHABET_COMPLET[suivant].lettre);
     } else if (typeModeleArdoise === 'nombre') {
-      parlerEnfant('Mahika', String(suivant + 1));
+      parlerEnfant('Dro', String(suivant + 1));
     } else {
       parlerEnfant('Mahika', MODELES_ANIMAUX[suivant].label[langue]);
     }
@@ -205,43 +219,51 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
       showsVerticalScrollIndicator={false}
       scrollEnabled={atelier !== 'ecrire'}
     >
-      {/* BANNIÈRE DESSIN ANIMÉ : DRO & MAHIKA */}
+      {/* BANNIÈRE DRO & MAHIKA AVEC APPLAUDISSEMENTS */}
       <View style={styles.animatedBanner}>
         <PersonnageAnime
           personnage="Dro"
           enTrainDeParler={quiParle === 'Dro'}
+          applaudit={bravo}
           taille="petit"
           onPress={() =>
             parlerEnfant(
               'Dro',
               langue === 'fr'
-                ? 'Bonjour ! Je suis Dro. Apprends les lettres de A à Z, compte jusqu’à 100 et dessine sur ta vraie ardoise !'
-                : 'Hello! I am Dro. Learn letters A to Z, count up to 100, and draw on your real slate!'
+                ? 'Bonjour ! Je suis Dro. Découvre les lettres, les chiffres et les 30 animaux !'
+                : 'Hello! I am Dro. Discover letters, numbers, and all 30 animals!'
             )
           }
         />
 
         <View style={styles.bannerSpeech}>
           <Text style={styles.bannerTitle}>
-            {langue === 'fr' ? '✏️ Atelier Lire, Compter & Écrire' : '✏️ Read, Count & Write'}
+            {atelier === 'animaux'
+              ? langue === 'fr'
+                ? '🦁 Les 30 Animaux (Cris & Habitats)'
+                : '🦁 All 30 Animals (Sounds & Habitats)'
+              : langue === 'fr'
+              ? '✏️ Atelier Alphabet, Chiffres & Ardoise'
+              : '✏️ Alphabet, Numbers & Slate'}
           </Text>
           <Text style={styles.bannerSub}>
             {langue === 'fr'
-              ? 'A–Z • Chiffres 1–100 • Vraie Ardoise'
-              : 'A–Z • Numbers 1–100 • Real Slate'}
+              ? 'Touche un élément pour l’écouter avec Dro & Mahika'
+              : 'Tap any item to hear it with Dro & Mahika'}
           </Text>
         </View>
 
         <PersonnageAnime
           personnage="Mahika"
           enTrainDeParler={quiParle === 'Mahika'}
+          applaudit={bravo}
           taille="petit"
           onPress={() =>
             parlerEnfant(
               'Mahika',
               langue === 'fr'
-                ? 'Coucou ! Je suis Mahika. Regarde le modèle sur l’ardoise et reproduis-le avec ton doigt !'
-                : 'Hi! I am Mahika. Look at the model on the slate and draw it with your finger!'
+                ? 'Coucou ! Je suis Mahika. Je t’applaudis dès que tu réussis un exercice !'
+                : 'Hi! I am Mahika. I applaud whenever you succeed!'
             )
           }
         />
@@ -281,7 +303,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
           onPress={() => setAtelier('animaux')}
         >
           <Text style={[styles.atelierText, atelier === 'animaux' && styles.atelierTextActive]}>
-            {langue === 'fr' ? '🦁 Animaux & Images' : '🦁 Animals & Pictures'}
+            {langue === 'fr' ? '🦁 30 Animaux' : '🦁 30 Animals'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -348,7 +370,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
                       style={[styles.numBtn, sel && styles.letterBtnActive]}
                       onPress={() => {
                         setChiffreActif(num);
-                        parlerEnfant('Mahika', `${num}`);
+                        parlerEnfant('Dro', `${num}`);
                       }}
                     >
                       <Text style={[styles.numBtnText, sel && { color: '#FFFFFF' }]}>{num}</Text>
@@ -361,7 +383,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
         </View>
       )}
 
-             {/* ATELIER 3 : VRAIE ARDOISE D'ÉCOLE (TRAIT CONTINU SANS COUPURE + MODÈLE À REPRODUIRE) */}
+              {/* ATELIER 3 : VRAIE ARDOISE D'ÉCOLE (TRAIT CONTINU SANS COUPURE + MODÈLE) */}
       {atelier === 'ecrire' && (
         <View style={styles.card}>
           <View style={styles.modelTypeRow}>
@@ -470,64 +492,139 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
           </View>
         </View>
       )}
-
-      {/* ATELIER 4 : EXERCICE DES ANIMAUX AVEC IMAGES */}
+      {/* ATELIER 4 : LES 30 ANIMAUX (NOMS, CRIS, HABITATS & QUIZ) */}
       {atelier === 'animaux' && (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>
-            {langue === 'fr' ? 'Quel est le nom de cet animal ?' : 'What is the name of this animal?'}
-          </Text>
-
-          <TouchableOpacity
-            style={styles.animalImageBox}
-            onPress={() => parlerEnfant('Dro', animalActuel.nom[langue])}
-          >
-            <Text style={{ fontSize: 78 }}>{animalActuel.emoji}</Text>
-            <View style={styles.listenBadge}>
-              <Feather name="volume-2" size={14} color="#6A1B9A" />
-              <Text style={styles.listenBadgeText}>
-                {langue === 'fr' ? 'Écouter le nom' : 'Hear name'}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <View style={{ gap: 10 }}>
-            {animalActuel.options[langue].map((opt, idx) => {
-              const estBonne = idx === animalActuel.bonne;
-              const estChoisi = choixAnimal === idx;
-              const styleBtn: any[] = [styles.animalOptionBtn];
-              const styleTxt: any[] = [styles.animalOptionText];
-
-              if (choixAnimal !== null) {
-                if (estBonne) {
-                  styleBtn.push({ backgroundColor: '#2E7D32', borderColor: '#2E7D32' });
-                  styleTxt.push({ color: '#FFFFFF' });
-                } else if (estChoisi) {
-                  styleBtn.push({ backgroundColor: '#C62828', borderColor: '#C62828' });
-                  styleTxt.push({ color: '#FFFFFF' });
-                }
-              }
-
-              return (
-                <TouchableOpacity key={idx} style={styleBtn} onPress={() => validerAnimal(idx)}>
-                  <Text style={styleTxt}>{opt}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {choixAnimal !== null && (
+          <View style={styles.modelTypeRow}>
             <TouchableOpacity
-              style={styles.primaryBtn}
-              onPress={() => {
-                setChoixAnimal(null);
-                setIndexAnimal((prev) => (prev + 1) % ANIMAUX_EXERCICES.length);
-              }}
+              style={[styles.typePill, modeAnimaux === 'decouvrir' && styles.typePillActive]}
+              onPress={() => setModeAnimaux('decouvrir')}
             >
-              <Text style={styles.primaryBtnText}>
-                {langue === 'fr' ? 'Animal suivant ➔' : 'Next animal ➔'}
+              <Text style={[styles.typePillText, modeAnimaux === 'decouvrir' && { color: '#FFFFFF' }]}>
+                {langue === 'fr' ? '📖 Découvrir les 30 Animaux' : '📖 Explore 30 Animals'}
               </Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.typePill, modeAnimaux === 'quiz' && styles.typePillActive]}
+              onPress={() => {
+                setChoixAnimal(null);
+                setModeAnimaux('quiz');
+              }}
+            >
+              <Text style={[styles.typePillText, modeAnimaux === 'quiz' && { color: '#FFFFFF' }]}>
+                {langue === 'fr' ? '🎯 Quiz Animaux' : '🎯 Animal Quiz'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {modeAnimaux === 'decouvrir' ? (
+            <>
+              <TouchableOpacity
+                style={styles.animalDetailCard}
+                onPress={() =>
+                  parlerEnfant(
+                    'Dro',
+                    langue === 'fr'
+                      ? `${animalSelectionne.nom.fr}. ${animalSelectionne.cri.fr}. Son habitat : ${animalSelectionne.habitat.fr}. ${animalSelectionne.description.fr}`
+                      : `${animalSelectionne.nom.en}. ${animalSelectionne.cri.en}. Habitat: ${animalSelectionne.habitat.en}. ${animalSelectionne.description.en}`
+                  )
+                }
+              >
+                <Text style={{ fontSize: 64 }}>{animalSelectionne.emoji}</Text>
+                <Text style={styles.animalDetailName}>{animalSelectionne.nom[langue]}</Text>
+                <Text style={styles.animalCryText}>🔊 {animalSelectionne.cri[langue]}</Text>
+                <Text style={styles.animalHabitatText}>🌍 {animalSelectionne.habitat[langue]}</Text>
+                <Text style={styles.animalDescText}>{animalSelectionne.description[langue]}</Text>
+              </TouchableOpacity>
+
+              <View style={styles.animalsGrid}>
+                {ANIMAUX_COMPLETS_DATA.map((anim) => {
+                  const sel = animalSelectionne.id === anim.id;
+                  return (
+                    <TouchableOpacity
+                      key={anim.id}
+                      style={[styles.animalMiniTile, sel && styles.animalMiniTileActive]}
+                      onPress={() => {
+                        setAnimalSelectionne(anim);
+                        parlerEnfant(
+                          'Dro',
+                          langue === 'fr'
+                            ? `${anim.nom.fr}. ${anim.cri.fr}`
+                            : `${anim.nom.en}. ${anim.cri.en}`
+                        );
+                      }}
+                    >
+                      <Text style={{ fontSize: 26 }}>{anim.emoji}</Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.animalMiniName, sel && { color: '#FFFFFF' }]}
+                      >
+                        {anim.nom[langue]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.sectionTitle}>
+                {langue === 'fr' ? 'Quel est le nom de cet animal ?' : 'What is the name of this animal?'}
+              </Text>
+
+              <TouchableOpacity
+                style={styles.animalImageBox}
+                onPress={() => parlerEnfant('Dro', animalQuizActuel.cri[langue])}
+              >
+                <Text style={{ fontSize: 78 }}>{animalQuizActuel.emoji}</Text>
+                <View style={styles.listenBadge}>
+                  <Feather name="volume-2" size={14} color="#6A1B9A" />
+                  <Text style={styles.listenBadgeText}>
+                    {langue === 'fr' ? 'Écouter son cri' : 'Hear its sound'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <View style={{ gap: 10 }}>
+                {optionsAnimalActuel.map((opt, idx) => {
+                  const estBonne = idx === indexBonneReponseAnimal;
+                  const estChoisi = choixAnimal === idx;
+                  const styleBtn: any[] = [styles.animalOptionBtn];
+                  const styleTxt: any[] = [styles.animalOptionText];
+
+                  if (choixAnimal !== null) {
+                    if (estBonne) {
+                      styleBtn.push({ backgroundColor: '#2E7D32', borderColor: '#2E7D32' });
+                      styleTxt.push({ color: '#FFFFFF' });
+                    } else if (estChoisi) {
+                      styleBtn.push({ backgroundColor: '#C62828', borderColor: '#C62828' });
+                      styleTxt.push({ color: '#FFFFFF' });
+                    }
+                  }
+
+                  return (
+                    <TouchableOpacity key={idx} style={styleBtn} onPress={() => validerAnimal(idx)}>
+                      <Text style={styleTxt}>{opt.nom[langue]}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {choixAnimal !== null && (
+                <TouchableOpacity
+                  style={styles.primaryBtn}
+                  onPress={() => {
+                    setChoixAnimal(null);
+                    setIndexQuizAnimal((prev) => prev + 1);
+                  }}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {langue === 'fr' ? 'Animal suivant ➔' : 'Next animal ➔'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </>
           )}
         </View>
       )}
@@ -535,7 +632,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
   );
 }
 
-const styles = StyleSheet.create({
+ const styles = StyleSheet.create({
   scrollContent: { padding: 14, paddingBottom: 40 },
   animatedBanner: {
     backgroundColor: '#FFFFFF',
@@ -550,14 +647,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bannerSpeech: { flex: 1, paddingHorizontal: 4 },
-  bannerTitle: { fontSize: 13.5, fontWeight: 'bold', color: '#6A1B9A' },
+  bannerTitle: { fontSize: 13, fontWeight: 'bold', color: '#6A1B9A' },
   bannerSub: { fontSize: 11, color: '#555555', marginTop: 2 },
   tabsRow: { gap: 8, paddingBottom: 12 },
   atelierChip: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: '#CE93D8' },
   atelierChipActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
   atelierText: { fontSize: 12.5, fontWeight: 'bold', color: '#6A1B9A' },
   atelierTextActive: { color: '#FFFFFF' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, borderWidth: 1, borderColor: '#E1BEE7' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#E1BEE7' },
   sectionTitle: { fontSize: 14.5, fontWeight: 'bold', color: '#6A1B9A', marginBottom: 10 },
   showcaseBox: { backgroundColor: '#F3E5F5', borderRadius: 16, padding: 14, alignItems: 'center', marginBottom: 12 },
   bigLetter: { fontSize: 44, fontWeight: 'bold', color: '#6A1B9A' },
@@ -573,9 +670,9 @@ const styles = StyleSheet.create({
   numBtn: { width: 46, height: 40, borderRadius: 10, backgroundColor: '#F8F5FC', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#CE93D8' },
   numBtnText: { fontSize: 14, fontWeight: 'bold', color: '#6A1B9A' },
   modelTypeRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  typePill: { flex: 1, backgroundColor: '#F3E5F5', paddingVertical: 8, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#CE93D8' },
+  typePill: { flex: 1, backgroundColor: '#F3E5F5', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#CE93D8' },
   typePillActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
-  typePillText: { fontSize: 12.5, fontWeight: 'bold', color: '#6A1B9A' },
+  typePillText: { fontSize: 11.5, fontWeight: 'bold', color: '#6A1B9A', textAlign: 'center' },
   paperModelBox: {
     backgroundColor: '#FFFDE7',
     borderRadius: 14,
@@ -591,31 +688,45 @@ const styles = StyleSheet.create({
   paperModelSub: { fontSize: 13, fontWeight: 'bold', color: '#6A1B9A' },
   paperModelBig: { fontSize: 38, fontWeight: 'bold', color: '#212529' },
   clearBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#C62828', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
-clearBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },
-slateWoodFrame: {
-backgroundColor: '#6D4C41',
-padding: 8,
-borderRadius: 16,
-elevation: 4,
-},
-slateSurface: {
-height: 230,
-backgroundColor: '#1C2526',
-borderRadius: 10,
-borderWidth: 1,
-borderColor: '#37474F',
-overflow: 'hidden',
-},
-boardControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
-colorCircle: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: '#999' },
-colorCircleActive: { borderWidth: 3, borderColor: '#6A1B9A' },
-nextModelBtn: { backgroundColor: '#6A1B9A', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
-nextModelText: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },
-animalImageBox: { backgroundColor: '#F8F5FC', borderRadius: 16, padding: 20, alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: '#E1BEE7' },
-listenBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F3E5F5', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, marginTop: 8 },
-listenBadgeText: { fontSize: 11.5, fontWeight: 'bold', color: '#6A1B9A' },
-animalOptionBtn: { backgroundColor: '#F8F5FC', padding: 14, borderRadius: 12, alignItems: 'center', borderWidth: 1.5, borderColor: '#CE93D8' },
-animalOptionText: { fontSize: 16, fontWeight: 'bold', color: '#4A148C' },
-primaryBtn: { backgroundColor: '#6A1B9A', paddingVertical: 13, borderRadius: 12, alignItems: 'center', marginTop: 14 },
-primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: 'bold' },
+  clearBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },
+  slateWoodFrame: { backgroundColor: '#6D4C41', padding: 8, borderRadius: 16, elevation: 4 },
+  slateSurface: { height: 230, backgroundColor: '#1C2526', borderRadius: 10, borderWidth: 1, borderColor: '#37474F', overflow: 'hidden' },
+  boardControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
+  colorCircle: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: '#999' },
+  colorCircleActive: { borderWidth: 3, borderColor: '#6A1B9A' },
+  nextModelBtn: { backgroundColor: '#6A1B9A', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
+  nextModelText: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },
+  animalDetailCard: {
+    backgroundColor: '#FFF8E1',
+    borderRadius: 16,
+    padding: 14,
+    alignItems: 'center',
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: '#FFE082',
+  },
+  animalDetailName: { fontSize: 18, fontWeight: 'bold', color: '#6A1B9A', marginTop: 4 },
+  animalCryText: { fontSize: 13, fontWeight: 'bold', color: '#E65100', marginTop: 4 },
+  animalHabitatText: { fontSize: 12, fontWeight: '600', color: '#2E7D32', marginTop: 3, textAlign: 'center' },
+  animalDescText: { fontSize: 12, color: '#333333', textAlign: 'center', marginTop: 4, lineHeight: 17 },
+  animalsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
+  animalMiniTile: {
+    width: '31%',
+    backgroundColor: '#F8F5FC',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#CE93D8',
+  },
+  animalMiniTileActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
+  animalMiniName: { fontSize: 10, fontWeight: 'bold', color: '#4A148C', marginTop: 3 },
+  animalImageBox: { backgroundColor: '#F8F5FC', borderRadius: 16, padding: 18, alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: '#E1BEE7' },
+  listenBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F3E5F5', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, marginTop: 8 },
+  listenBadgeText: { fontSize: 11.5, fontWeight: 'bold', color: '#6A1B9A' },
+  animalOptionBtn: { backgroundColor: '#F8F5FC', padding: 14, borderRadius: 12, alignItems: 'center', borderWidth: 1.5, borderColor: '#CE93D8' },
+  animalOptionText: { fontSize: 16, fontWeight: 'bold', color: '#4A148C' },
+  primaryBtn: { backgroundColor: '#6A1B9A', paddingVertical: 13, borderRadius: 12, alignItems: 'center', marginTop: 14 },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: 'bold' },
 });
