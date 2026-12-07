@@ -19,7 +19,7 @@ export default function CouleursFormesScreen({ langue, onGagnerEtoiles }: Props)
   const [indexQuestion, setIndexQuestion] = useState(0);
   const [choixJeu, setChoixJeu] = useState<number | null>(null);
 
-  const QUESTIONS_ASSOCIATION = [
+     const QUESTIONS_ASSOCIATION = [
     {
       question: { fr: 'Quelle couleur a la banane mûre 🍌 ?', en: 'What color is a ripe banana 🍌?' },
       options: { fr: ['Bleu 🌊', 'Jaune ☀️', 'Violet 🍇'], en: ['Blue 🌊', 'Yellow ☀️', 'Purple 🍇'] },
@@ -40,7 +40,38 @@ export default function CouleursFormesScreen({ langue, onGagnerEtoiles }: Props)
       options: { fr: ['3 côtés', '4 côtés', '5 côtés'], en: ['3 sides', '4 sides', '5 sides'] },
       bonne: 1,
     },
+    {
+      question: { fr: 'Quelle couleur a le cacao et le chocolat 🍫 ?', en: 'What color is cocoa and chocolate 🍫?' },
+      options: { fr: ['Marron 🍫', 'Rose 🌸', 'Turquoise 🐬'], en: ['Brown 🍫', 'Pink 🌸', 'Turquoise 🐬'] },
+      bonne: 0,
+    },
+    {
+      question: { fr: 'Quelle forme a un œuf 🥚 ou une mangue 🥭 ?', en: 'What shape is an egg 🥚 or a mango 🥭?' },
+      options: { fr: ['Un Triangle 🔺', 'Un Ovale 🥚', 'Un Carré 🟧'], en: ['Triangle 🔺', 'Oval 🥚', 'Square 🟧'] },
+      bonne: 1,
+    },
+    {
+      question: { fr: 'Quelle couleur a l’océan et le grand ciel 🌊 ?', en: 'What color is the ocean and sky 🌊?' },
+      options: { fr: ['Noir 🌑', 'Bleu 🌊', 'Orange 🍊'], en: ['Black 🌑', 'Blue 🌊', 'Orange 🍊'] },
+      bonne: 1,
+    },
+    {
+      question: { fr: 'Quelle forme a le tableau vert de la classe ?', en: 'What shape is the classroom blackboard?' },
+      options: { fr: ['Un Rectangle 🟩', 'Un Cercle 🟣', 'Une Étoile ⭐'], en: ['Rectangle 🟩', 'Circle 🟣', 'Star ⭐'] },
+      bonne: 0,
+    },
+    {
+      question: { fr: 'Quelle couleur a la colombe de la paix 🕊️ ?', en: 'What color is the dove of peace 🕊️?' },
+      options: { fr: ['Gris 🐘', 'Blanc 🕊️', 'Violet 🍇'], en: ['Gray 🐘', 'White 🕊️', 'Purple 🍇'] },
+      bonne: 1,
+    },
+    {
+      question: { fr: 'Quelle forme brille la nuit avec 5 pointes ⭐ ?', en: 'What shape shines at night with 5 points ⭐?' },
+      options: { fr: ['Le Losange 🔶', 'Le Cœur ❤️', 'L’Étoile ⭐'], en: ['Diamond 🔶', 'Heart ❤️', 'Star ⭐'] },
+      bonne: 2,
+    },
   ];
+
 
   useEffect(() => {
     return () => {

@@ -30,13 +30,23 @@ export const COULEURS_DATA: CouleurItem[] = [
   { id: 'c4', hex: '#1E88E5', nom: { fr: 'Bleu', en: 'Blue' }, objet: { fr: 'Comme l’océan et le ciel', en: 'Like the ocean and sky' }, emoji: '🌊' },
   { id: 'c5', hex: '#FDD835', nom: { fr: 'Jaune', en: 'Yellow' }, objet: { fr: 'Comme le soleil et la banane', en: 'Like the sun and banana' }, emoji: '☀️' },
   { id: 'c6', hex: '#8E24AA', nom: { fr: 'Violet', en: 'Purple' }, objet: { fr: 'Comme le raisin et SavoirCI', en: 'Like grapes and SavoirCI' }, emoji: '🍇' },
+  { id: 'c7', hex: '#EC407A', nom: { fr: 'Rose', en: 'Pink' }, objet: { fr: 'Comme le flamant rose et la fleur', en: 'Like a flamingo and flower' }, emoji: '🌸' },
+  { id: 'c8', hex: '#6D4C41', nom: { fr: 'Marron', en: 'Brown' }, objet: { fr: 'Comme le cacao et le tronc d’arbre', en: 'Like cocoa and tree trunk' }, emoji: '🍫' },
+  { id: 'c9', hex: '#212121', nom: { fr: 'Noir', en: 'Black' }, objet: { fr: 'Comme la nuit étoilée et l’ardoise', en: 'Like starry night and slate' }, emoji: '🌑' },
+  { id: 'c10', hex: '#ECEFF1', nom: { fr: 'Blanc', en: 'White' }, objet: { fr: 'Comme la paix et le coton', en: 'Like peace and cotton' }, emoji: '🕊️' },
+  { id: 'c11', hex: '#78909C', nom: { fr: 'Gris', en: 'Gray' }, objet: { fr: 'Comme l’éléphant et les nuages', en: 'Like an elephant and clouds' }, emoji: '🐘' },
+  { id: 'c12', hex: '#00ACC1', nom: { fr: 'Turquoise', en: 'Turquoise' }, objet: { fr: 'Comme l’eau claire de la lagune', en: 'Like clear lagoon water' }, emoji: '🐬' },
 ];
 
 export const FORMES_DATA: FormeItem[] = [
   { id: 'f1', nom: { fr: 'Le Cercle (Rond)', en: 'Circle' }, cotes: { fr: '0 coin, tout rond', en: '0 corners, all round' }, exemple: { fr: 'Comme un ballon ou le soleil', en: 'Like a ball or the sun' }, emoji: '🟣' },
   { id: 'f2', nom: { fr: 'Le Carré', en: 'Square' }, cotes: { fr: '4 côtés égaux', en: '4 equal sides' }, exemple: { fr: 'Comme un dé ou un mouchoir', en: 'Like a dice or handkerchief' }, emoji: '🟧' },
   { id: 'f3', nom: { fr: 'Le Triangle', en: 'Triangle' }, cotes: { fr: '3 côtés et 3 pointes', en: '3 sides and 3 corners' }, exemple: { fr: 'Comme le toit d’une case', en: 'Like a house roof' }, emoji: '🔺' },
-  { id: 'f4', nom: { fr: 'L’Étoile', en: 'Star' }, cotes: { fr: '5 branches brillantes', en: '5 shining points' }, exemple: { fr: 'Comme les étoiles du ciel', en: 'Like stars in the sky' }, emoji: '⭐' },
+  { id: 'f4', nom: { fr: 'Le Rectangle', en: 'Rectangle' }, cotes: { fr: '4 côtés (2 longs, 2 courts)', en: '4 sides (2 long, 2 short)' }, exemple: { fr: 'Comme le tableau de la classe', en: 'Like the classroom board' }, emoji: '🟩' },
+  { id: 'f5', nom: { fr: 'L’Étoile', en: 'Star' }, cotes: { fr: '5 branches brillantes', en: '5 shining points' }, exemple: { fr: 'Comme les étoiles du ciel', en: 'Like stars in the sky' }, emoji: '⭐' },
+  { id: 'f6', nom: { fr: 'Le Losange', en: 'Diamond' }, cotes: { fr: '4 côtés égaux inclinés', en: '4 equal slanted sides' }, exemple: { fr: 'Comme un cerf-volant dans le ciel', en: 'Like a kite in the sky' }, emoji: '🔶' },
+  { id: 'f7', nom: { fr: 'L’Ovale', en: 'Oval' }, cotes: { fr: 'Forme allongée sans coin', en: 'Elongated round shape' }, exemple: { fr: 'Comme un œuf ou une mangue', en: 'Like an egg or a mango' }, emoji: '🥚' },
+  { id: 'f8', nom: { fr: 'Le Cœur', en: 'Heart' }, cotes: { fr: 'Symbole de l’amour', en: 'Symbol of love' }, exemple: { fr: 'Comme l’amour de maman et papa', en: 'Like mom and dad’s love' }, emoji: '❤️' },
 ];
 
 export const ANIMAUX_COMPLETS_DATA: AnimalDetailItem[] = [
@@ -69,9 +79,8 @@ export const ANIMAUX_COMPLETS_DATA: AnimalDetailItem[] = [
   { id: 'an27', emoji: '🦀', nom: { fr: 'Le Crabe', en: 'The Crab' }, cri: { fr: 'Il claque ses pinces : Clic-clac !', en: 'It snaps its claws: Click-clack!' }, habitat: { fr: 'Les plages (Assinie, Grand-Bassam) et les lagunes', en: 'Beaches (Assinie, Grand-Bassam) and lagoons' }, description: { fr: 'Il marche de côté sur le sable avec deux pinces solides.', en: 'It walks sideways on the sand and has two strong claws.' } },
   { id: 'an28', emoji: '🐬', nom: { fr: 'Le Dauphin', en: 'The Dolphin' }, cri: { fr: 'Il siffle joyeusement : Cli-cli-cli !', en: 'It whistles happily: Click-whistle!' }, habitat: { fr: 'L’océan Atlantique au large de la Côte d’Ivoire', en: 'The Atlantic Ocean off Côte d’Ivoire' }, description: { fr: 'Un mammifère marin très intelligent qui saute hors des vagues.', en: 'A smart marine mammal that leaps out of the waves.' } },
   { id: 'an29', emoji: '🦈', nom: { fr: 'Le Requin', en: 'The Shark' }, cri: { fr: 'Il nage en silence : Plouf !', en: 'It swims silently: Splash!' }, habitat: { fr: 'Les eaux profondes de l’océan', en: 'Deep ocean waters' }, description: { fr: 'Un grand poisson rapide de l’océan avec un aileron.', en: 'A fast, large ocean fish with a dorsal fin.' } },
-  { id: 'an30', emoji: '🐗', nom: { fr: 'Le Phacochère (Sanglier)', en: 'The Warthog' }, cri: { fr: 'Il grogne : Groin-groin !', en: 'It grunts: Oink-grunt!' }, habitat: { fr: 'La savane et la forêt claire (Parc de la Comoé)', en: 'Savanna and open woodland (Comoé Park)' }, description: { fr: 'Il court vite avec la queue dressée en l’air.', en: 'It runs fast with its tail straight up.' } },
+  { id: 'an30', emoji: '🐗', nom: { fr: 'Le Phacochère (Sanglier)', en: 'The Warthog' }, cri: { fr: 'Il grogne : Groin-groin !', en: 'It grunts: Oink-grunt!' }, habitat: { fr: 'La savane et la forêt claire (Parc de la Comoé)', en: 'Savanna and open woodland (Comoé Park)' }, description: { fr: 'Il court vite avec la queue dressée en l’air.', en: 'It runs fast with its tail straight up.' } },                                                                                                                                     
 ];
-
 export interface ConteAfricain {
   id: string;
   illustration: string;
@@ -135,6 +144,82 @@ export const CONTES_AFRICAINS_DATA: ConteAfricain[] = [
       ],
     },
   },
+  {
+    id: 'conte3',
+    illustration: '👑🌊✨',
+    titre: {
+      fr: 'La Légende de la Reine Abla Pokou',
+      en: 'The Legend of Queen Abla Pokou',
+    },
+    morale: {
+      fr: '💡 Morale : Le courage et l’amour d’un chef protègent toute la communauté.',
+      en: '💡 Moral: A leader’s courage and love protect the entire community.',
+    },
+    texte: {
+      fr: [
+        'Il y a très longtemps, la courageuse Reine Abla Pokou guidait son peuple vers une terre de paix en Côte d’Ivoire.',
+        'Arrivés devant le grand fleuve Comoé en crue, les eaux étaient trop hautes pour traverser.',
+        'Grâce au grand sacrifice de la Reine et à la solidarité de tous, les arbres géants s’inclinèrent pour former un pont au-dessus du fleuve.',
+        'Tout le peuple traversa sain et sauf et fonda un royaume prospère au cœur du pays, autour de Bouaké et Sakassou.',
+      ],
+      en: [
+        'Long ago, brave Queen Abla Pokou led her people toward a land of peace in Côte d’Ivoire.',
+        'Reaching the wide Comoé River in flood, the waters were too high to cross.',
+        'Through the Queen’s great sacrifice and everyone’s unity, giant trees bent down to form a bridge across the river.',
+        'All the people crossed safely and founded a prosperous kingdom in the heart of the country, around Bouaké and Sakassou.',
+      ],
+    },
+  },
+  {
+    id: 'conte4',
+    illustration: '🐘🐜🌳',
+    titre: {
+      fr: 'Le Grand Éléphant et la Petite Fourmi',
+      en: 'The Big Elephant and the Little Ant',
+    },
+    morale: {
+      fr: '💡 Morale : On ne doit jamais mépriser plus petit que soi ; chacun a sa force.',
+      en: '💡 Moral: Never look down on someone smaller than you; everyone has their own strength.',
+    },
+    texte: {
+      fr: [
+        'Un grand éléphant très fier marchait dans la forêt sans regarder où il posait ses grosses pattes.',
+        'Une petite fourmi lui demanda poliment de faire attention à sa fourmilière, mais l’éléphant éclata de rire.',
+        'Quelques jours plus tard, l’éléphant se retrouva coincé dans les lianes épaisses d’un chasseur.',
+        'La petite fourmi appela toutes ses sœurs qui rongèrent les cordes en quelques minutes et libérèrent l’éléphant, qui devint leur meilleur ami.',
+      ],
+      en: [
+        'A very proud big elephant walked through the forest without watching where he stepped.',
+        'A tiny ant politely asked him to mind her anthill, but the elephant laughed out loud.',
+        'A few days later, the elephant got trapped in thick vines.',
+        'The little ant called all her sisters who chewed through the ropes in minutes and freed the elephant, who became their best friend.',
+      ],
+    },
+  },
+  {
+    id: 'conte5',
+    illustration: '🌳🥭🎶',
+    titre: {
+      fr: 'Le Baobab Chanteur du Village',
+      en: 'The Singing Baobab of the Village',
+    },
+    morale: {
+      fr: '💡 Morale : La politesse et le respect ouvrent toutes les portes.',
+      en: '💡 Moral: Politeness and respect open every door.',
+    },
+    texte: {
+      fr: [
+        'Au milieu de la savane poussait un baobab magique rempli de fruits sucrés.',
+        'Pour que l’arbre ouvre ses branches et offre ses fruits, il fallait d’abord le saluer avec respect : « Bonjour Grand Baobab, comment vas-tu ? »',
+        'Les enfants polis qui saluaient l’arbre repartaient toujours avec leurs paniers pleins de délicieux fruits.',
+      ],
+      en: [
+        'In the middle of the savanna grew a magical baobab tree full of sweet fruits.',
+        'For the tree to lower its branches and share its fruit, one first had to greet it respectfully: “Good morning Great Baobab, how are you?”',
+        'Polite children who greeted the tree always went home with baskets full of delicious fruit.',
+      ],
+    },
+  },
 ];
 
 export interface ExerciceLangue {
@@ -157,26 +242,82 @@ export const LANGUES_EXERCICES_DATA: ExerciceLangue[] = [
   },
   {
     id: 'lg2',
+    ageCible: '3-4',
+    sujet: { fr: '🧸 Couleurs & Animaux (3–4 ans)', en: '🧸 Colors & Animals (Ages 3–4)' },
+    question: { fr: 'Comment appelle-t-on le « Lion » en Anglais ?', en: 'How do you say "Lion" in French?' },
+    options: { fr: ['A Cat', 'A Lion 🦁', 'A Fish'], en: ['Un Chat', 'Un Lion 🦁', 'Un Poisson'] },
+    bonneReponse: 1,
+  },
+  {
+    id: 'lg3',
     ageCible: '5-6',
     sujet: { fr: '🌱 Syllabes & Lecture (5–6 ans)', en: '🌱 Syllables & Reading (Ages 5–6)' },
-question: { fr: 'Combien de syllabes y a-t-il dans le mot « BA - NA - NE » ?', en: 'How many syllables are in "BA - NA - NA"?' },
-options: { fr: ['2 syllabes', '3 syllabes 🍌', '4 syllabes'], en: ['2 syllables', '3 syllables 🍌', '4 syllables'] },
+    question: { fr: 'Combien de syllabes y a-t-il dans le mot « BA - NA - NE » ?', en: 'How many syllables are in "BA - NA - NA"?' },
+    options: { fr: ['2 syllabes', '3 syllabes 🍌', '4 syllabes'], en: ['2 syllables', '3 syllables 🍌', '4 syllables'] },
+    bonneReponse: 1,
+  },
+  {
+    id: 'lg4',
+    ageCible: '5-6',
+    sujet: { fr: '🌱 Syllabes (5–6 ans)', en: '🌱 Syllables (Ages 5–6)' },
+    question: { fr: 'Quelle syllabe manque pour écrire « 🥭 MAN - ___ » ?', en: 'Which syllable completes "🥭 MAN - ___"?' },
+    options: { fr: ['GUE', 'TO', 'PI'], en: ['GO', 'TO', 'PI'] },
+    bonneReponse: 0,
+  },
+  {
+    id: 'lg5',
+    ageCible: '5-6',
+    sujet: { fr: '🌱 Syllabes (5–6 ans)', en: '🌱 Syllables (Ages 5–6)' },
+    question: { fr: 'Combien de syllabes compte-t-on dans « É - LÉ - PHANT » ?', en: 'How many syllables are in "EL - E - PHANT"?' },
+    options: { fr: ['2 syllabes', '3 syllabes 🐘', '5 syllabes'], en: ['2 syllables', '3 syllables 🐘', '5 syllables'] },
+    bonneReponse: 1,
+  },
+  {
+    id: 'lg6',
+    ageCible: '7-8',
+    sujet: { fr: '📚 Vocabulaire Bilingue (7–8 ans)', en: '📚 Bilingual Vocabulary (Ages 7–8)' },
+    question: { fr: 'Que signifie le mot anglais « School » en Français ?', en: 'What does the French word "École" mean in English?' },
+    options: { fr: ['La maison', 'L’école 🏫', 'Le marché'], en: ['House', 'School 🏫', 'Market'] },
+    bonneReponse: 1,
+  },
+  {
+    id: 'lg7',
+    ageCible: '7-8',
+    sujet: { fr: '📚 Vocabulaire (7–8 ans)', en: '📚 Vocabulary (Ages 7–8)' },
+    question: { fr: 'Comment traduit-on « Merci beaucoup » en Anglais ?', en: 'How do you translate "Thank you very much" into French?' },
+options: { fr: ['Good night', 'Thank you very much 🙏', 'See you later'], en: ['Bonne nuit', 'Merci beaucoup 🙏', 'À plus tard'] },
 bonneReponse: 1,
 },
 {
-id: 'lg3',
+id: 'lg8',
 ageCible: '7-8',
-sujet: { fr: '📚 Vocabulaire Bilingue (7–8 ans)', en: '📚 Bilingual Vocabulary (Ages 7–8)' },
-question: { fr: 'Que signifie le mot anglais « School » en Français ?', en: 'What does the French word "École" mean in English?' },
-options: { fr: ['La maison', 'L’école 🏫', 'Le marché'], en: ['House', 'School 🏫', 'Market'] },
+sujet: { fr: '📚 Lecture & Sens (7–8 ans)', en: '📚 Reading & Meaning (Ages 7–8)' },
+question: { fr: 'Quel est le contraire du mot « Grand » ?', en: 'What is the opposite of "Big"?' },
+options: { fr: ['Large', 'Petit', 'Haut'], en: ['Large', 'Small', 'Tall'] },
 bonneReponse: 1,
 },
 {
-id: 'lg4',
+id: 'lg9',
 ageCible: '9-10',
 sujet: { fr: '🎓 Grammaire & Conjugaison (9–10 ans)', en: '🎓 Grammar & Verbs (Ages 9–10)' },
 question: { fr: 'Complète la phrase : « Dro et Mahika ______ à l’école chaque matin. »', en: 'Complete: “Dro and Mahika ______ to school every morning.”' },
 options: { fr: ['va', 'vont 🎒', 'allons'], en: ['goes', 'go 🎒', 'going'] },
+bonneReponse: 1,
+},
+{
+id: 'lg10',
+ageCible: '9-10',
+sujet: { fr: '🎓 Grammaire (9–10 ans)', en: '🎓 Grammar (Ages 9–10)' },
+question: { fr: 'Quel est le pluriel du mot « Un cheval » ?', en: 'What is the plural of "A child"?' },
+options: { fr: ['Des chevals', 'Des chevaux 🐎', 'Des chevaus'], en: ['Childs', 'Children 👧🏾👦🏾', 'Childrens'] },
+bonneReponse: 1,
+},
+{
+id: 'lg11',
+ageCible: '9-10',
+sujet: { fr: '🎓 Grammaire & Accord (9–10 ans)', en: '🎓 Grammar & Agreement (Ages 9–10)' },
+question: { fr: 'Accorde l’adjectif : « Une mangue bien ______ . »', en: 'Choose the right form: “She ______ reading a book.”' },
+options: { fr: ['sucré', 'sucrée 🥭', 'sucrés'], en: ['am', 'is 📖', 'are'] },
 bonneReponse: 1,
 },
 ];

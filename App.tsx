@@ -24,6 +24,7 @@ import HistoiresLanguesScreen from './src/screens/HistoiresLanguesScreen';
 import JeuxEducatifsScreen from './src/screens/JeuxEducatifsScreen';
 import LireEcrireScreen from './src/screens/LireEcrireScreen';
 import MenuScreen from './src/screens/MenuScreen';
+import MathsScreen from './src/screens/MathsScreen';
 
 type EcranActif =
   | 'accueil'
@@ -566,13 +567,17 @@ export default function App() {
             onGagnerEtoiles={ajouterEtoiles}
           />
         )}
-        {(ecran === 'maths' || ecran === 'sciences' || ecran === 'histoire_geo') && (
-          <ClasseCIScreen
-            langue={langue}
-            domaineActif={ecran}
-            onGagnerEtoiles={ajouterEtoiles}
-          />
-        )}
+        {ecran === 'maths' && (
+       <MathsScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+     )}
+      {(ecran === 'sciences' || ecran === 'histoire_geo') && (
+       <ClasseCIScreen
+         langue={langue}
+         domaineActif={ecran}
+         onGagnerEtoiles={ajouterEtoiles}
+       />
+     )}
+
         {ecran === 'parents' && (
           <MenuScreen
             langue={langue}

@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+ import Feather from '@expo/vector-icons/Feather';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -15,7 +15,7 @@ const CHANSONS_ENFANTS = [
     id: 'ch1',
     icone: '🔤',
     audioSource: require('../../assets/audio/alphabet.mp3'),
-    titre: { fr: 'La Chanson de l’Alphabet (A à Z)', en: 'The Alphabet Song (A to Z)' },
+    titre: { fr: '1. La Chanson de l’Alphabet (A à Z)', en: '1. The Alphabet Song (A to Z)' },
     rythme: { fr: '🎵 Mélodie & Instruments • 3 à 7 ans', en: '🎵 Melody & Instruments • Ages 3 to 7' },
     paroles: {
       fr: [
@@ -38,7 +38,7 @@ const CHANSONS_ENFANTS = [
     id: 'ch2',
     icone: '🇨🇮',
     audioSource: require('../../assets/audio/drapeau_ci.mp3'),
-    titre: { fr: 'La Comptine du Drapeau Ivoirien', en: 'The Ivorian Flag Song' },
+    titre: { fr: '2. La Comptine du Drapeau Ivoirien', en: '2. The Ivorian Flag Song' },
     rythme: { fr: '🥁 Tam-Tam & Balafon • Tous âges', en: '🥁 Drum & Balafon • All ages' },
     paroles: {
       fr: [
@@ -59,7 +59,7 @@ const CHANSONS_ENFANTS = [
     id: 'ch3',
     icone: '🔢',
     audioSource: require('../../assets/audio/chiffres.mp3'),
-    titre: { fr: 'Chantons les Chiffres en rythme', en: 'Let’s Count in Rhythm' },
+    titre: { fr: '3. Chantons les Chiffres en rythme', en: '3. Let’s Count in Rhythm' },
     rythme: { fr: '🎹 Piano & Percussions • 3 à 8 ans', en: '🎹 Piano & Percussion • Ages 3 to 8' },
     paroles: {
       fr: [
@@ -80,7 +80,7 @@ const CHANSONS_ENFANTS = [
     id: 'ch4',
     icone: '🧼',
     audioSource: require('../../assets/audio/mains_propres.mp3'),
-    titre: { fr: 'La Chanson des Mains Propres', en: 'The Clean Hands Song' },
+    titre: { fr: '4. La Chanson des Mains Propres', en: '4. The Clean Hands Song' },
     rythme: { fr: '🎸 Guitare Joyeuse • 3 à 10 ans', en: '🎸 Happy Guitar • Ages 3 to 10' },
     paroles: {
       fr: [
@@ -97,8 +97,91 @@ const CHANSONS_ENFANTS = [
       ],
     },
   },
+  {
+    id: 'ch5',
+    icone: '🦁',
+    audioSource: require('../../assets/audio/animaux.mp3'),
+    titre: { fr: '5. La Ronde des Animaux de la Savane', en: '5. The Savanna Animals Song' },
+    rythme: { fr: '🥁 Djembé & Balafon • 3 à 8 ans', en: '🥁 Djembe & Balafon • Ages 3 to 8' },
+    paroles: {
+      fr: [
+        '🐘 L’éléphant marche en faisant boum, boum, boum !',
+        '🦁 Le lion rugit dans la savane : Roaaaar !',
+        '🦜 Le perroquet chante dans les grands arbres : Cui-cui !',
+        '🎶 Tous les animaux dansent avec Dro et Mahika !',
+      ],
+      en: [
+        '🐘 The elephant walks going boom, boom, boom!',
+        '🦁 The lion roars in the savanna: Roaaaar!',
+        '🦜 The parrot sings in the tall trees: Chirp-chirp!',
+        '🎶 All the animals dance with Dro and Mahika!',
+      ],
+    },
+  },
+  {
+    id: 'ch6',
+    icone: '🌈',
+    audioSource: require('../../assets/audio/couleurs.mp3'),
+    titre: { fr: '6. L’Arc-en-Ciel des Couleurs', en: '6. The Rainbow of Colors Song' },
+    rythme: { fr: '🎹 Mélodie Joyeuse • 3 à 7 ans', en: '🎹 Joyful Melody • Ages 3 to 7' },
+    paroles: {
+      fr: [
+        '🟧 Orange comme la mangue et le soleil couchant !',
+        '🟩 Vert comme les feuilles de notre beau jardin !',
+        '🟦 Bleu comme l’océan et les grands nuages blancs !',
+        '🟨 Jaune comme la banane sucrée du matin !',
+      ],
+      en: [
+        '🟧 Orange like a mango and the setting sun!',
+        '🟩 Green like the leaves in our lovely garden!',
+        '🟦 Blue like the ocean and the big white clouds!',
+        '🟨 Yellow like a sweet banana in the morning!',
+      ],
+    },
+  },
+  {
+    id: 'ch7',
+    icone: '🏫',
+    audioSource: require('../../assets/audio/ecole.mp3'),
+    titre: { fr: '7. En Route pour l’École !', en: '7. On Our Way to School!' },
+    rythme: { fr: '🎸 Guitare & Percussions • Tous âges', en: '🎸 Guitar & Percussion • All ages' },
+    paroles: {
+      fr: [
+        '🎒 Mon cartable sur le dos, mon ardoise à la main !',
+        '👋 Bonjour Papa, bonjour Maman, je pars ce matin !',
+        '📚 Avec Dro et Mahika, j’apprends à lire et compter !',
+        '⭐ À l’école SavoirCI, je vais toujours briller !',
+      ],
+      en: [
+        '🎒 My backpack on my back, my slate in my hand!',
+        '👋 Good morning Dad, good morning Mom, off I go today!',
+        '📚 With Dro and Mahika, I learn to read and count!',
+        '⭐ At SavoirCI school, I will always shine bright!',
+      ],
+    },
+  },
+  {
+    id: 'ch8',
+    icone: '🇬🇧',
+    audioSource: require('../../assets/audio/bilingue.mp3'),
+    titre: { fr: '8. Hello Friend ! (Français & Anglais)', en: '8. Hello Friend! (Bilingual Song)' },
+    rythme: { fr: '🎶 Français & Anglais • 4 à 10 ans', en: '🎶 French & English • Ages 4 to 10' },
+    paroles: {
+      fr: [
+        '👋 Hello my friend, bonjour mon ami !',
+        '☀️ Good morning sun, bonjour le soleil !',
+        '🙏 Thank you very much, merci beaucoup !',
+        '🌟 We love learning together, nous aimons apprendre ensemble !',
+      ],
+      en: [
+        '👋 Hello my friend, bonjour mon ami!',
+        '☀️ Good morning sun, bonjour le soleil!',
+        '🙏 Thank you very much, merci beaucoup!',
+        '🌟 We love learning together, nous aimons apprendre ensemble!',
+      ],
+    },
+  },
 ];
-
 export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
   const [indexChanson, setIndexChanson] = useState(0);
   const [ligneActive, setLigneActive] = useState(0);
@@ -141,6 +224,7 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
       clearInterval(interval);
     };
   }, [enChant, indexChanson, langue]);
+
   const chanterComptine = () => {
     if (enChant) {
       player.pause();
@@ -158,12 +242,17 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-      {/* EN-TÊTE MUSICAL AVEC DRO & MAHIKA */}
       <View style={styles.musicBanner}>
-        <PersonnageAnime personnage="Dro" enTrainDeParler={enChant} taille="petit" onPress={chanterComptine} />
+        <PersonnageAnime
+          personnage="Dro"
+          enTrainDeParler={enChant}
+          applaudit={enChant}
+          taille="petit"
+          onPress={chanterComptine}
+        />
         <View style={{ flex: 1, paddingHorizontal: 8 }}>
           <Text style={styles.bannerTitle}>
-            {langue === 'fr' ? '🎶 Chansons avec Dro & Mahika' : '🎶 Sing with Dro & Mahika'}
+            {langue === 'fr' ? '🎶 8 Chansons avec Dro & Mahika' : '🎶 8 Songs with Dro & Mahika'}
           </Text>
           <Text style={styles.bannerSub}>
             {langue === 'fr'
@@ -171,10 +260,15 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
               : 'Listen to the music with instruments and sing in rhythm!'}
           </Text>
         </View>
-        <PersonnageAnime personnage="Mahika" enTrainDeParler={enChant} taille="petit" onPress={chanterComptine} />
+        <PersonnageAnime
+          personnage="Mahika"
+          enTrainDeParler={enChant}
+          applaudit={enChant}
+          taille="petit"
+          onPress={chanterComptine}
+        />
       </View>
 
-      {/* SÉLECTEUR DES CHANSONS */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.songsTabs}>
         {CHANSONS_ENFANTS.map((item, idx) => {
           const active = indexChanson === idx;
@@ -195,7 +289,6 @@ export default function ChansonsScreen({ langue, onGagnerEtoiles }: Props) {
         })}
       </ScrollView>
 
-      {/* SCÈNE KARAOKÉ POUR LES ENFANTS */}
       <View style={styles.karaokeCard}>
         <View style={styles.karaokeTop}>
           <Animated.Text style={{ fontSize: 36, transform: [{ translateY: noteAnim }] }}>
