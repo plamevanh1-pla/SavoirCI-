@@ -1,4 +1,4 @@
-  import Feather from '@expo/vector-icons/Feather';
+   import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Network from 'expo-network';
@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { supabase } from '../config/supabaseClient';
 import { Langue } from '../data/savoirData';
 
 export type TrancheAge = '3-4' | '5-6' | '7-8' | '9-10';
@@ -24,7 +25,13 @@ export type TrancheAge = '3-4' | '5-6' | '7-8' | '9-10';
 interface Props {
   langue: Langue;
   onBasculerLangue: () => void;
-  onConnexionReussie: (nomFamille: string, prenomEnfant: string, age: TrancheAge) => void;
+  onConnexionReussie: (
+    nomFamille: string,
+    prenomEnfant: string,
+    age: TrancheAge,
+    identifiant: string,
+    etoilesCloud?: number
+  ) => void;
 }
 
 interface CompteSauvegarde {
@@ -49,9 +56,11 @@ export default function ConnexionScreen({
 }: Props) {
   const [estConnecte, setEstConnecte] = useState<boolean | null>(null);
   const [verificationEnCours, setVerificationEnCours] = useState(true);
+  const [chargementAuth, setChargementAuth] = useState(false);
   const [modeAuth, setModeAuth] = useState<'inscription' | 'connexion'>('inscription');
   const [compteExistant, setCompteExistant] = useState<CompteSauvegarde | null>(null);
   const [biometrieDisponible, setBiometrieDisponible] = useState(false);
+  const [afficherMotDePasse, setAfficherMotDePasse] = useState(false);
 
   const [nomParent, setNomParent] = useState('');
   const [prenomEnfant, setPrenomEnfant] = useState('');
@@ -106,7 +115,13 @@ export default function ConnexionScreen({
     }
   };
 
-  const ouvrirSession = (parent: string, enfant: string, age: TrancheAge) => {
+  const ouvrirSession = (
+    parent: string,
+    enfant: string,
+    age: TrancheAge,
+    idUser: string,
+    etoilesCloud?: number
+  ) => {
     Speech.stop();
     Speech.speak(
       langue === 'fr'
@@ -114,7 +129,7 @@ export default function ConnexionScreen({
         : `Akwaba ${enfant}! Your ${age} years space is ready with Dro and Mahika!`,
       { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.38, rate: 0.95 }
     );
-    onConnexionReussie(parent, enfant, age);
+    onConnexionReussie(parent, enfant, age, idUser, etoilesCloud);
   };
 
   const connecterAvecBiometrie = async () => {
@@ -140,11 +155,31 @@ export default function ConnexionScreen({
     });
 
     if (resultat.success) {
-      ouvrirSession(
-        compteExistant.nomParent,
-        compteExistant.prenomEnfant,
-        compteExistant.trancheAge || trancheAge
-      );
+      setChargementAuth(true);
+      try {
+        const { data } = await supabase
+          .from('profils_enfants')
+          .select('*')
+          .eq('identifiant', compteExistant.identifiant)
+          .maybeSingle();
+
+        ouvrirSession(
+          data?.nom_parent || compteExistant.nomParent,
+          data?.prenom_enfant || compteExistant.prenomEnfant,
+          (data?.tranche_age as TrancheAge) || compteExistant.trancheAge || trancheAge,
+          compteExistant.identifiant,
+          data?.etoiles
+        );
+      } catch (e) {
+        ouvrirSession(
+          compteExistant.nomParent,
+          compteExistant.prenomEnfant,
+          compteExistant.trancheAge || trancheAge,
+          compteExistant.identifiant
+        );
+      } finally {
+        setChargementAuth(false);
+      }
     } else {
       setErreurForm(
         langue === 'fr'
@@ -153,14 +188,16 @@ export default function ConnexionScreen({
       );
     }
   };
-
   const validerFormulaire = async () => {
     setErreurForm('');
     const online = await verifierInternet();
     if (!online) return;
 
+    const idClean = identifiant.trim().toLowerCase();
+    const mdpClean = motDePasse.trim();
+
     if (modeAuth === 'inscription') {
-      if (!prenomEnfant.trim() || !identifiant.trim() || motDePasse.trim().length < 4) {
+      if (!prenomEnfant.trim() || !idClean || mdpClean.length < 4) {
         setErreurForm(
           langue === 'fr'
             ? 'Remplis le prénom de l’enfant, ton numéro/email et un mot de passe (4 caractères min).'
@@ -169,44 +206,118 @@ export default function ConnexionScreen({
         return;
       }
 
-      const nouveauCompte: CompteSauvegarde = {
-        nomParent: nomParent.trim() || 'Parent',
-        prenomEnfant: prenomEnfant.trim(),
-        trancheAge,
-        identifiant: identifiant.trim(),
-        motDePasse: motDePasse.trim(),
-      };
+      setChargementAuth(true);
+      try {
+        const { data: existant } = await supabase
+          .from('profils_enfants')
+          .select('id')
+          .eq('identifiant', idClean)
+          .maybeSingle();
 
-      await AsyncStorage.setItem('savoir_ci_compte_famille', JSON.stringify(nouveauCompte));
-      setCompteExistant(nouveauCompte);
-      ouvrirSession(nouveauCompte.nomParent, nouveauCompte.prenomEnfant, nouveauCompte.trancheAge);
+        if (existant) {
+          setErreurForm(
+            langue === 'fr'
+              ? 'Cet identifiant existe déjà. Clique sur « Se connecter ».'
+              : 'This phone/email already exists. Tap "Sign In".'
+          );
+          setChargementAuth(false);
+          return;
+        }
+
+        const parentFinal = nomParent.trim() || 'Parent';
+        const enfantFinal = prenomEnfant.trim();
+
+        const { error: insertErr } = await supabase.from('profils_enfants').insert([
+          {
+            identifiant: idClean,
+            mot_de_passe: mdpClean,
+            nom_parent: parentFinal,
+            prenom_enfant: enfantFinal,
+            tranche_age: trancheAge,
+            etoiles: 0,
+          },
+        ]);
+
+        if (insertErr) {
+          setErreurForm(
+            langue === 'fr'
+              ? 'Erreur Supabase : ' + insertErr.message
+              : 'Supabase error: ' + insertErr.message
+          );
+          setChargementAuth(false);
+          return;
+        }
+
+        const nouveauCompte: CompteSauvegarde = {
+          nomParent: parentFinal,
+          prenomEnfant: enfantFinal,
+          trancheAge,
+          identifiant: idClean,
+          motDePasse: mdpClean,
+        };
+
+        await AsyncStorage.setItem('savoir_ci_compte_famille', JSON.stringify(nouveauCompte));
+        setCompteExistant(nouveauCompte);
+        ouvrirSession(parentFinal, enfantFinal, trancheAge, idClean, 0);
+      } catch (e) {
+        setErreurForm(
+          langue === 'fr'
+            ? 'Impossible de joindre Supabase. Vérifie ta connexion.'
+            : 'Unable to reach Supabase. Check your connection.'
+        );
+      } finally {
+        setChargementAuth(false);
+      }
     } else {
-      if (!compteExistant) {
+      if (!idClean || !mdpClean) {
         setErreurForm(
           langue === 'fr'
-            ? 'Aucun compte trouvé. Clique sur « Créer un compte ».'
-            : 'No account found. Tap "Create Account".'
+            ? 'Entre ton numéro/email et ton mot de passe.'
+            : 'Enter your phone/email and password.'
         );
         return;
       }
 
-      if (
-        identifiant.trim().toLowerCase() !== compteExistant.identifiant.toLowerCase() ||
-        motDePasse.trim() !== compteExistant.motDePasse
-      ) {
+      setChargementAuth(true);
+      try {
+        const { data, error } = await supabase
+          .from('profils_enfants')
+          .select('*')
+          .eq('identifiant', idClean)
+          .eq('mot_de_passe', mdpClean)
+          .maybeSingle();
+
+        if (error || !data) {
+          setErreurForm(
+            langue === 'fr'
+              ? 'Identifiant ou mot de passe incorrect.'
+              : 'Incorrect phone/email or password.'
+          );
+          setChargementAuth(false);
+          return;
+        }
+
+        const ageProfil = (data.tranche_age as TrancheAge) || '5-6';
+        const compteMaj: CompteSauvegarde = {
+          nomParent: data.nom_parent || 'Parent',
+          prenomEnfant: data.prenom_enfant,
+          trancheAge: ageProfil,
+          identifiant: idClean,
+          motDePasse: mdpClean,
+        };
+
+        await AsyncStorage.setItem('savoir_ci_compte_famille', JSON.stringify(compteMaj));
+        setCompteExistant(compteMaj);
+        ouvrirSession(compteMaj.nomParent, compteMaj.prenomEnfant, ageProfil, idClean, data.etoiles || 0);
+      } catch (e) {
         setErreurForm(
           langue === 'fr'
-            ? 'Identifiant ou mot de passe incorrect.'
-            : 'Incorrect phone/email or password.'
+            ? 'Erreur de connexion au serveur Supabase.'
+            : 'Error connecting to Supabase server.'
         );
-        return;
+      } finally {
+        setChargementAuth(false);
       }
-
-      ouvrirSession(
-        compteExistant.nomParent,
-        compteExistant.prenomEnfant,
-        compteExistant.trancheAge || trancheAge
-      );
     }
   };
 
@@ -214,6 +325,7 @@ export default function ConnexionScreen({
     inputRange: [0, 0.5, 1],
     outputRange: ['#F77F00', '#FFD600', '#009E60'],
   });
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -292,7 +404,7 @@ export default function ConnexionScreen({
             <View style={styles.onlinePill}>
               <View style={styles.greenDot} />
               <Text style={styles.onlineText}>
-                {langue === 'fr' ? 'Connecté à Internet' : 'Connected to Internet'}
+                {langue === 'fr' ? 'Connecté à Internet & Supabase ☁️' : 'Connected to Internet & Supabase ☁️'}
               </Text>
             </View>
 
@@ -387,32 +499,54 @@ export default function ConnexionScreen({
             <Text style={styles.label}>
               {langue === 'fr' ? 'Mot de passe (4 caractères min) *' : 'Password (min 4 chars) *'}
             </Text>
-            <TextInput
-              style={styles.input}
-              value={motDePasse}
-              onChangeText={setMotDePasse}
-              secureTextEntry
-              placeholder="••••••"
-              placeholderTextColor="#999999"
-            />
+            <View style={styles.passwordRow}>
+              <TextInput
+                style={styles.passwordInput}
+                value={motDePasse}
+                onChangeText={setMotDePasse}
+                secureTextEntry={!afficherMotDePasse}
+                placeholder="••••••"
+                placeholderTextColor="#999999"
+              />
+              <TouchableOpacity
+                style={styles.eyeBtn}
+                onPress={() => setAfficherMotDePasse((prev) => !prev)}
+              >
+                <Feather
+                  name={afficherMotDePasse ? 'eye-off' : 'eye'}
+                  size={20}
+                  color="#6A1B9A"
+                />
+              </TouchableOpacity>
+            </View>
 
             {erreurForm ? <Text style={styles.errorText}>{erreurForm}</Text> : null}
 
-            <TouchableOpacity style={styles.primaryBtn} onPress={validerFormulaire}>
-              <Feather name={modeAuth === 'inscription' ? 'user-plus' : 'log-in'} size={18} color="#FFFFFF" />
-              <Text style={styles.primaryBtnText}>
-                {modeAuth === 'inscription'
-                  ? langue === 'fr'
-                    ? 'Créer mon compte & Commencer'
-                    : 'Create Account & Start'
-                  : langue === 'fr'
-                  ? 'Se connecter à SavoirCI'
-                  : 'Sign In to SavoirCI'}
-              </Text>
+            <TouchableOpacity
+              style={[styles.primaryBtn, chargementAuth && { opacity: 0.7 }]}
+              onPress={validerFormulaire}
+              disabled={chargementAuth}
+            >
+              {chargementAuth ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  <Feather name={modeAuth === 'inscription' ? 'user-plus' : 'log-in'} size={18} color="#FFFFFF" />
+                  <Text style={styles.primaryBtnText}>
+                    {modeAuth === 'inscription'
+                      ? langue === 'fr'
+                        ? 'Créer mon compte & Commencer'
+                        : 'Create Account & Start'
+                      : langue === 'fr'
+                      ? 'Se connecter à SavoirCI'
+                      : 'Sign In to SavoirCI'}
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
 
             {biometrieDisponible && (
-              <TouchableOpacity style={styles.bioBtn} onPress={connecterAvecBiometrie}>
+              <TouchableOpacity style={styles.bioBtn} onPress={connecterAvecBiometrie} disabled={chargementAuth}>
                 <Feather name="shield" size={18} color="#6A1B9A" />
                 <Text style={styles.bioBtnText}>
                   {langue === 'fr'
@@ -423,6 +557,12 @@ export default function ConnexionScreen({
             )}
           </View>
         )}
+        <Text style={styles.footerCopyright}>
+          {langue === 'fr'
+            ? 'Produit par SavoirCI 🇨🇮 • Version 2.0.0 • Tous droits réservés © 2026\nBouaké, Côte d’Ivoire'
+            : 'Produced by SavoirCI 🇨🇮 • Version 2.0.0 • All rights reserved © 2026\nBouaké, Côte d’Ivoire'}
+        </Text>
+
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -471,116 +611,147 @@ const styles = StyleSheet.create({
   },
   heroImage: { width: 120, height: 120, marginVertical: 2 },
   welcomeTitle: { fontSize: 18, fontWeight: 'bold', color: '#6A1B9A', marginTop: 2 },
-welcomeSub: { fontSize: 11.5, color: '#555555', textAlign: 'center', marginTop: 2 },
-card: {
-backgroundColor: '#FFFFFF',
-borderRadius: 22,
-padding: 16,
-elevation: 4,
-},
-checkingText: { textAlign: 'center', color: '#6A1B9A', fontWeight: 'bold', marginTop: 12 },
-offlineIcon: {
-width: 60,
-height: 60,
-borderRadius: 30,
-backgroundColor: '#FFEBEE',
-justifyContent: 'center',
-alignItems: 'center',
-alignSelf: 'center',
-marginBottom: 10,
-},
-offlineTitle: { fontSize: 17, fontWeight: 'bold', color: '#C62828', textAlign: 'center' },
-offlineDesc: {
-fontSize: 13,
-color: '#444444',
-textAlign: 'center',
-lineHeight: 19,
-marginVertical: 10,
-},
-retryBtn: {
-backgroundColor: '#C62828',
-flexDirection: 'row',
-alignItems: 'center',
-justifyContent: 'center',
-paddingVertical: 13,
-borderRadius: 14,
-gap: 8,
-marginTop: 6,
-},
-onlinePill: {
-flexDirection: 'row',
-alignItems: 'center',
-alignSelf: 'center',
-backgroundColor: '#E8F5E9',
-paddingHorizontal: 12,
-paddingVertical: 4,
-borderRadius: 12,
-gap: 6,
-marginBottom: 10,
-},
-greenDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2E7D32' },
-onlineText: { fontSize: 11.5, fontWeight: 'bold', color: '#2E7D32' },
-tabSwitchRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-tabBtn: {
-flex: 1,
-backgroundColor: '#F3E5F5',
-paddingVertical: 10,
-borderRadius: 12,
-alignItems: 'center',
-borderWidth: 1,
-borderColor: '#CE93D8',
-},
-tabBtnActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
-tabBtnText: { fontSize: 12, fontWeight: 'bold', color: '#6A1B9A' },
-tabBtnTextActive: { color: '#FFFFFF' },
-ageGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-ageCard: {
-width: '48%',
-backgroundColor: '#F8F5FC',
-borderRadius: 12,
-paddingVertical: 8,
-paddingHorizontal: 6,
-alignItems: 'center',
-borderWidth: 1.5,
-borderColor: '#CE93D8',
-},
-ageCardActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
-ageLabel: { fontSize: 13, fontWeight: 'bold', color: '#6A1B9A', marginTop: 2 },
-ageSub: { fontSize: 10.5, fontWeight: '600', color: '#E65100' },
-label: { fontSize: 12, fontWeight: 'bold', color: '#4A148C', marginBottom: 4, marginTop: 8 },
-input: {
-backgroundColor: '#F8F5FC',
-borderRadius: 12,
-paddingHorizontal: 14,
-height: 44,
-borderWidth: 1.5,
-borderColor: '#CE93D8',
-color: '#212529',
-fontSize: 14,
-},
-errorText: { color: '#C62828', fontSize: 12, fontWeight: 'bold', marginTop: 8, textAlign: 'center' },
-primaryBtn: {
-backgroundColor: '#6A1B9A',
-flexDirection: 'row',
-alignItems: 'center',
-justifyContent: 'center',
-paddingVertical: 13,
-borderRadius: 14,
-gap: 8,
-marginTop: 14,
-},
-primaryBtnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: 'bold' },
-bioBtn: {
-backgroundColor: '#F3E5F5',
-flexDirection: 'row',
-alignItems: 'center',
-justifyContent: 'center',
-paddingVertical: 12,
-borderRadius: 14,
-borderWidth: 1.5,
-borderColor: '#6A1B9A',
-gap: 8,
-marginTop: 10,
-},
-bioBtnText: { color: '#6A1B9A', fontSize: 13.5, fontWeight: 'bold' },
+  welcomeSub: { fontSize: 11.5, color: '#555555', textAlign: 'center', marginTop: 2 },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 16,
+    elevation: 4,
+  },
+  checkingText: { textAlign: 'center', color: '#6A1B9A', fontWeight: 'bold', marginTop: 12 },
+  offlineIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFEBEE',
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'center',
+    marginBottom: 10,
+  },
+  offlineTitle: { fontSize: 17, fontWeight: 'bold', color: '#C62828', textAlign: 'center' },
+  offlineDesc: {
+    fontSize: 13,
+    color: '#444444',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginVertical: 10,
+  },
+  retryBtn: {
+    backgroundColor: '#C62828',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 14,
+    gap: 8,
+    marginTop: 6,
+  },
+  onlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 6,
+    marginBottom: 10,
+  },
+  greenDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2E7D32' },
+  onlineText: { fontSize: 11.5, fontWeight: 'bold', color: '#2E7D32' },
+  tabSwitchRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  tabBtn: {
+    flex: 1,
+    backgroundColor: '#F3E5F5',
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#CE93D8',
+  },
+  tabBtnActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
+  tabBtnText: { fontSize: 12, fontWeight: 'bold', color: '#6A1B9A' },
+  tabBtnTextActive: { color: '#FFFFFF' },
+  ageGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
+  ageCard: {
+    width: '48%',
+    backgroundColor: '#F8F5FC',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#CE93D8',
+  },
+  ageCardActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
+  ageLabel: { fontSize: 13, fontWeight: 'bold', color: '#6A1B9A', marginTop: 2 },
+  ageSub: { fontSize: 10.5, fontWeight: '600', color: '#E65100' },
+  label: { fontSize: 12, fontWeight: 'bold', color: '#4A148C', marginBottom: 4, marginTop: 8 },
+  input: {
+    backgroundColor: '#F8F5FC',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 44,
+    borderWidth: 1.5,
+    borderColor: '#CE93D8',
+    color: '#212529',
+    fontSize: 14,
+  },
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8F5FC',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#CE93D8',
+    height: 44,
+    paddingLeft: 14,
+    paddingRight: 8,
+  },
+  passwordInput: {
+    flex: 1,
+    color: '#212529',
+    fontSize: 14,
+    height: '100%',
+  },
+  eyeBtn: {
+    padding: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorText: { color: '#C62828', fontSize: 12, fontWeight: 'bold', marginTop: 8, textAlign: 'center' },
+  primaryBtn: {
+    backgroundColor: '#6A1B9A',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 14,
+    gap: 8,
+    marginTop: 14,
+  },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: 'bold' },
+  bioBtn: {
+    backgroundColor: '#F3E5F5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#6A1B9A',
+    gap: 8,
+    marginTop: 10,
+  },
+    bioBtnText: { color: '#6A1B9A', fontSize: 13.5, fontWeight: 'bold' },
+    footerCopyright: {
+    color: '#E1BEE7',
+    fontSize: 11,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginTop: 18,
+    lineHeight: 16,
+  },
+
 });

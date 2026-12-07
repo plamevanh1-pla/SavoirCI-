@@ -588,6 +588,15 @@ export default function App() {
           />
         )}
       </View>
+      {/* PIED DE PAGE OFFICIEL SAVOIRCI */}
+      <View style={styles.footerBar}>
+        <Text style={styles.footerText}>
+          {langue === 'fr'
+            ? 'Produit par SavoirCI 🇨🇮 • Version 2.0.0 • Tous droits réservés © 2026'
+            : 'Produced by SavoirCI 🇨🇮 • Version 2.0.0 • All rights reserved © 2026'}
+        </Text>
+      </View>
+
     </SafeAreaView>
   );
 }
@@ -697,4 +706,19 @@ borderRadius: 14,
 alignItems: 'center',
 },
 bonusChipText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: 'bold' },
+footerBar: {
+backgroundColor: '#6A1B9A',
+paddingVertical: 7,
+paddingHorizontal: 12,
+alignItems: 'center',
+borderTopWidth: 1,
+borderTopColor: '#8E24AA',
+},
+footerText: {
+color: '#FFFFFF',
+fontSize: 10.5,
+fontWeight: 'bold',
+textAlign: 'center',
+},
+
 });
