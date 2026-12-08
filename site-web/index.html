@@ -121,6 +121,28 @@
       margin-top: 40px;
     }
     footer p { font-size: 13px; color: #E1BEE7; margin-top: 6px; }
+        .whatsapp-float {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background-color: #25D366;
+      color: #FFFFFF;
+      padding: 13px 20px;
+      border-radius: 30px;
+      font-weight: bold;
+      font-size: 14px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(37, 211, 102, 0.45);
+      z-index: 999;
+      transition: transform 0.2s;
+    }
+    .whatsapp-float:hover {
+      transform: scale(1.05);
+    }
+
   </style>
 </head>
 <body>
@@ -304,5 +326,31 @@
     <strong>Produit par SavoirCI 🇨🇮 • Version 2.0.0 • Tous droits réservés © 2026</strong>
     <p>Bouaké, Côte d’Ivoire • Application Éducative Interactive pour Enfants (3 à 10 ans)</p>
   </footer>
+    <!-- SECTION SUPPORT PARENTS WHATSAPP -->
+  <section class="container" style="text-align: center; padding-top: 10px;">
+    <div class="card" style="border-color: #25D366; border-width: 2.5px;">
+      <h2 style="color: var(--violet); margin-bottom: 8px;">💬 Besoin d'aide ? Contactez le Support Parents</h2>
+      <p style="max-width: 560px; margin: 0 auto 18px;">
+        Une question sur l'installation de <strong>SavoirCI</strong> ou l'accompagnement de votre enfant ? Écrivez-nous directement sur WhatsApp au <strong>+225 05 85 18 78 34</strong>.
+      </p>
+      <a
+        href="https://wa.me."
+        target="_blank"
+        style="display: inline-block; background: #25D366; color: #FFFFFF; padding: 14px 26px; border-radius: 16px; font-weight: bold; text-decoration: none; font-size: 15px;"
+      >
+        💬 Écrire au Support WhatsApp SavoirCI
+      </a>
+    </div>
+  </section>
+
+  <!-- BOUTON FLOTTANT WHATSAPP PERMANENT EN BAS À DROITE -->
+  <a
+    href="https://wa.me."
+    target="_blank"
+    class="whatsapp-float"
+  >
+    💬 Support WhatsApp
+  </a>
+
 </body>
 </html>
