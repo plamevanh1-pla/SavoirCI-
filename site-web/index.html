@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SavoirCI 🇨🇮 — Application Éducative Interactive (3 à 10 ans)</title>
+  <style>
+    :root {
+      --violet: #6A1B9A;
+      --violet-fonce: #4A148C;
+      --violet-clair: #F3E5F5;
+      --orange: #F77F00;
+      --vert: #009E60;
+      --or: #FFD600;
+      --fond: #F8F5FC;
+      --texte: #212529;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--fond); color: var(--texte); line-height: 1.6; }
+    header {
+      background: linear-gradient(135deg, var(--violet), var(--violet-fonce));
+      color: #FFFFFF;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .logo { font-size: 24px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    .nav-links { display: flex; gap: 18px; align-items: center; }
+    .nav-links a { color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .nav-links a:hover { color: var(--or); }
+    .hero {
+      background: linear-gradient(180deg, var(--violet) 0%, #8E24AA 100%);
+      color: #FFFFFF;
+      text-align: center;
+      padding: 56px 20px 64px;
+      border-bottom-left-radius: 36px;
+      border-bottom-right-radius: 36px;
+    }
+    .badge-ci {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      border: 1.5px solid var(--or);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+    .hero h1 { font-size: 36px; max-width: 760px; margin: 0 auto 14px; line-height: 1.25; }
+    .hero p { font-size: 17px; max-width: 640px; margin: 0 auto 28px; color: #F3E5F5; }
+    .cta-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+    .btn-download {
+      background: var(--orange);
+      color: #FFFFFF;
+      padding: 15px 28px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(247, 127, 0, 0.4);
+      transition: transform 0.2s;
+    }
+    .btn-download:hover { transform: translateY(-2px); }
+    .btn-secondary {
+      background: #FFFFFF;
+      color: var(--violet);
+      padding: 15px 26px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 48px 20px; }
+    .section-title { text-align: center; font-size: 28px; color: var(--violet); margin-bottom: 10px; }
+    .section-sub { text-align: center; color: #555555; max-width: 620px; margin: 0 auto 34px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+    .card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 22px;
+      border: 2px solid #E1BEE7;
+      box-shadow: 0 4px 12px rgba(106, 27, 154, 0.06);
+      text-align: center;
+    }
+    .card-emoji { font-size: 40px; margin-bottom: 10px; }
+    .card h3 { color: var(--violet); font-size: 18px; margin-bottom: 6px; }
+    .card p { font-size: 14px; color: #555555; }
+    .characters-box {
+      background: #FFFFFF;
+      border-radius: 26px;
+      padding: 30px;
+      border: 3px solid var(--orange);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+      margin-top: 20px;
+    }
+    .char-card {
+      background: var(--fond);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+    .privacy-box {
+      background: #FFFFFF;
+      border-radius: 22px;
+      padding: 28px;
+      border-left: 6px solid var(--vert);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    footer {
+      background: var(--violet-fonce);
+      color: #FFFFFF;
+      text-align: center;
+      padding: 28px 20px;
+      margin-top: 40px;
+    }
+    footer p { font-size: 13px; color: #E1BEE7; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">SavoirCI 🇨🇮</div>
+    <nav class="nav-links">
+      <a href="#modules">Les 8 Modules</a>
+      <a href="#ages">Par Âge</a>
+      <a href="#guide">Guide</a>
+      <a href="#confidentialite">Confidentialité</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="badge-ci">🇨🇮 Application Éducative Interactive • Version 2.0.0</div>
+    <h1>Apprendre en s'amusant de 3 à 10 ans avec Dro & Mahika !</h1>
+    <p>
+      Une école numérique bilingue (Français & Anglais) adaptée au programme scolaire et à la culture de Côte d’Ivoire : Alphabet, Ardoise, Cahier 26 pages, Mathématiques, 30 Animaux, Chansons et Contes Africains.
+    </p>
+    <div class="cta-group">
+      <!-- REMPLACE LE # CI-DESSOUS PAR TON LIEN EXPO .APK DÈS QU'IL EST PRÊT -->
+      <a href="#telecharger" class="btn-download">📲 Télécharger l'APK Android (v2.0.0)</a>
+      <a href="#modules" class="btn-secondary">✨ Découvrir les 8 Modules</a>
+    </div>
+  </section>
+
+  <!-- PERSONNAGES DRO & MAHIKA -->
+  <section class="container">
+    <h2 class="section-title">👦🏾👧🏾 Les Compagnons d'Apprentissage</h2>
+    <p class="section-sub">
+      Dro et Mahika parlent, chantent, applaudissent et félicitent l'enfant à chaque exercice réussi !
+    </p>
+    <div class="characters-box">
+      <div class="char-card">
+        <div style="font-size: 56px;">👦🏾</div>
+        <h3 style="color: #E65100; margin: 8px 0;">Dro (Tenue Traditionnelle Dan)</h3>
+        <p>
+          Il anime l'Alphabet, la Vraie Ardoise, les 4 Tables de Mathématiques, les opérations posées et les 30 Animaux de la savane.
+        </p>
+      </div>
+      <div class="char-card">
+        <div style="font-size: 56px;">👧🏾</div>
+        <h3 style="color: #6A1B9A; margin: 8px 0;">Mahika (Tenue Traditionnelle Yacouba)</h3>
+        <p>
+          Elle accompagne les Couleurs & Formes, les Chansons en musique, les Contes Africains illustrés et le Français / Anglais.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADAPTATION PAR ÂGE -->
+  <section id="ages" class="container">
+    <h2 class="section-title">🎂 Un Programme Adapté à Chaque Âge</h2>
+    <p class="section-sub">
+      Dès l'inscription, SavoirCI ajuste automatiquement les exercices selon le niveau de l'enfant.
+    </p>
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-emoji">🧸</div>
+        <h3>3 – 4 ans</h3>
+        <p><strong>Découverte :</strong> Sons, reconnaissance des couleurs, cris des animaux et comptines.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🌱</div>
+        <h3>5 – 6 ans</h3>
+        <p><strong>Éveil :</strong> Alphabet A–Z / a–z, chiffres 1–100, syllabes et écriture sur ardoise.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">📚</div>
+        <h3>7 – 8 ans</h3>
+        <p><strong>Apprentissage :</strong> Lecture fluide, tables de calcul, vocabulaire anglais et contes.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🎓</div>
+        <h3>9 – 10 ans</h3>
+        <p><strong>Perfectionnement :</strong> Opérations posées, grammaire, sciences et Histoire-Géo CI.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LES 8 GRANDS MODULES -->
+  <section id="modules" class="container">
+    <h2 class="section-title">✨ Les 8 Grands Modules de SavoirCI</h2>
+    <p class="section-sub">Tout le nécessaire pour réussir à l'école tout en s'amusant à la maison.</p>
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-emoji">🔤</div>
+        <h3>1. Alphabet & Cahier</h3>
+        <p>Majuscules A–Z, minuscules a–z, Vraie Ardoise, Vrai Cahier de 26 pages et Dessin au feutre.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">➗</div>
+        <h3>2. Mathématiques</h3>
+        <p>Tables d'addition, soustraction, multiplication, division et exercices « Pose et Effectue ».</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🦁</div>
+        <h3>3. Les 30 Animaux</h3>
+        <p>Découverte des noms, des habitats, des vrais cris et quiz interactif avec Dro.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🎨</div>
+        <h3>4. Couleurs & Formes</h3>
+        <p>12 couleurs, 8 formes géométriques, prononciation vocale et jeux d'association.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🎶</div>
+        <h3>5. 8 Chansons</h3>
+        <p>Comptines éducatives avec vrais instruments et paroles karaoké en Français et Anglais.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🧩</div>
+        <h3>6. Jeux Éducatifs</h3>
+        <p>Jeu de mémoire (3 thèmes), 16 puzzles logiques et 12 jeux d'associations rapides.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">📖</div>
+        <h3>7. Histoires & Contes</h3>
+        <p>Contes africains illustrés racontés par Mahika avec leur morale éducative.</p>
+      </div>
+      <div class="card">
+        <div class="card-emoji">🗣️</div>
+        <h3>8. Français & Anglais</h3>
+        <p>Syllabes, vocabulaire bilingue et grammaire adaptés au niveau de l'enfant.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TÉLÉCHARGEMENT APK -->
+  <section id="telecharger" class="container" style="text-align: center;">
+    <div class="card" style="border-color: var(--orange); border-width: 3px; padding: 36px;">
+      <h2 style="color: var(--violet); margin-bottom: 10px;">📲 Installer SavoirCI sur Téléphone Android</h2>
+      <p style="max-width: 580px; margin: 0 auto 22px;">
+        Téléchargez le fichier d'installation officiel <strong>SavoirCI v2.0.0 (.apk)</strong>. Une fois téléchargé, ouvrez le fichier et autorisez l'installation pour démarrer avec Dro et Mahika.
+      </p>
+      <!-- COLLE TON LIEN EXPO .APK DANS href="..." -->
+      <a href="https://expo.dev" target="_blank" class="btn-download">⬇️ Télécharger SavoirCI v2.0.0 (.APK)</a>
+    </div>
+  </section>
+
+  <!-- GUIDE & POLITIQUE DE CONFIDENTIALITÉ -->
+  <section id="guide" class="container">
+    <div class="privacy-box" style="margin-bottom: 24px; border-left-color: var(--violet);">
+      <h2 style="color: var(--violet); margin-bottom: 12px;">📘 Comment utiliser l'application ?</h2>
+      <p>
+        <strong>1. Inscription rapide :</strong> Créez un compte famille en choisissant l'âge de l'enfant (3–4, 5–6, 7–8 ou 9–10 ans).<br/>
+        <strong>2. Navigation vocale :</strong> Touchez les personnages Dro ou Mahika à tout moment pour écouter les consignes.<br/>
+        <strong>3. Classement Top 10 :</strong> Chaque exercice réussi rapporte des étoiles ⭐ sauvegardées dans le cloud pour monter dans le classement des champions de Côte d'Ivoire.
+      </p>
+    </div>
+
+    <div id="confidentialite" class="privacy-box">
+      <h2 style="color: var(--vert); margin-bottom: 12px;">🛡️ Politique de Confidentialité — SavoirCI</h2>
+      <p>
+        <strong>1. Protection des enfants :</strong> L'application <strong>SavoirCI</strong> est conçue exclusivement pour l'éducation des enfants de 3 à 10 ans sous la supervision de leurs parents. Aucune publicité tierce ni contenu inapproprié n'est affiché.<br/><br/>
+        <strong>2. Données collectées :</strong> Nous collectons uniquement les informations nécessaires au fonctionnement pédagogique : le prénom de l'enfant, sa tranche d'âge, l'identifiant du parent (téléphone ou email) et le score d'étoiles.<br/><br/>
+        <strong>3. Sécurité et stockage :</strong> Toutes les données sont hébergées sur nos serveurs cloud sécurisés et protégés. Elles ne sont jamais vendues, louées ou partagées à des tiers.<br/><br/>
+
+
+        <strong>4. Droits des parents :</strong> Les parents peuvent consulter, modifier ou demander la suppression définitive de leur compte à tout moment en contactant l'équipe SavoirCI à Bouaké, Côte d'Ivoire.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <strong>Produit par SavoirCI 🇨🇮 • Version 2.0.0 • Tous droits réservés © 2026</strong>
+    <p>Bouaké, Côte d’Ivoire • Application Éducative Interactive pour Enfants (3 à 10 ans)</p>
+  </footer>
+</body>
+</html>
