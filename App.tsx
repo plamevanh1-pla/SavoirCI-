@@ -25,6 +25,9 @@ import JeuxEducatifsScreen from './src/screens/JeuxEducatifsScreen';
 import LireEcrireScreen from './src/screens/LireEcrireScreen';
 import MenuScreen from './src/screens/MenuScreen';
 import MathsScreen from './src/screens/MathsScreen';
+import DefiEtTropheesModal from './src/components/DefiEtTropheesModal';
+import { useKeepAwake } from 'expo-keep-awake';
+
 
 type EcranActif =
   | 'accueil'
@@ -59,7 +62,7 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
   },
 };
 
-export default function App() {
+ export default function App() {
   const [estConnecteApp, setEstConnecteApp] = useState(false);
   const [prenomEnfant, setPrenomEnfant] = useState('');
   const [trancheAge, setTrancheAge] = useState<TrancheAge>('5-6');
@@ -67,8 +70,13 @@ export default function App() {
   const [langue, setLangue] = useState<Langue>('fr');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [etoilesTotales, setEtoilesTotales] = useState(0);
+  const [modalDefiVisible, setModalDefiVisible] = useState(false);
+  const [limiteMinutes, setLimiteMinutes] = useState<number | null>(null);
+  const [tempsEcouleSec, setTempsEcouleSec] = useState(0);
+  const [ecranPauseParental, setEcranPauseParental] = useState(false);
 
   const lightCycleAnim = useRef(new Animated.Value(0)).current;
+  useKeepAwake();
 
   useEffect(() => {
     chargerPreferences();
@@ -81,6 +89,27 @@ export default function App() {
     boucleLumiere.start();
     return () => boucleLumiere.stop();
   }, []);
+
+  useEffect(() => {
+  if (!estConnecteApp || !limiteMinutes || ecranPauseParental) return;
+  const chrono = setInterval(() => {
+    setTempsEcouleSec((prev) => {
+      if (prev + 1 >= limiteMinutes * 60) {
+        Speech.stop();
+        Speech.speak(
+          langue === 'fr'
+            ? 'Le temps de jeu est terminé ! Repose tes yeux et appelle Papa ou Maman.'
+            : 'Playtime is over! Rest your eyes and call Mom or Dad.',
+          { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
+        );
+        setEcranPauseParental(true);
+        return 0;
+      }
+      return prev + 1;
+    });
+  }, 1000);
+  return () => clearInterval(chrono);
+}, [estConnecteApp, limiteMinutes, ecranPauseParental, langue]);
 
   const chargerPreferences = async () => {
     try {
@@ -584,10 +613,25 @@ export default function App() {
             etoilesTotales={etoilesTotales}
             isDarkMode={isDarkMode}
             onToggleDarkMode={basculerDarkMode}
+            limiteMinutes={limiteMinutes}
+            onChangerLimiteMinutes={(min) => {
+              setLimiteMinutes(min);
+              setTempsEcouleSec(0);
+            }}
             onChangerOnglet={() => setEcran('accueil')}
           />
         )}
+
       </View>
+          
+      <DefiEtTropheesModal
+     visible={modalDefiVisible}
+     onFermer={() => setModalDefiVisible(false)}
+     langue={langue}
+     etoilesTotales={etoilesTotales}
+     onGagnerEtoiles={ajouterEtoiles}
+   />
+
       {/* PIED DE PAGE OFFICIEL SAVOIRCI */}
       <View style={styles.footerBar}>
         <Text style={styles.footerText}>

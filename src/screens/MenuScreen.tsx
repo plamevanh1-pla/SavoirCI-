@@ -10,6 +10,8 @@ interface Props {
   etoilesTotales: number;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
+  limiteMinutes: number | null;
+  onChangerLimiteMinutes: (minutes: number | null) => void;
   onChangerOnglet: (onglet: string) => void;
 }
 
@@ -24,6 +26,8 @@ export default function MenuScreen({
   etoilesTotales,
   isDarkMode,
   onToggleDarkMode,
+  limiteMinutes,
+  onChangerLimiteMinutes,
   onChangerOnglet,
 }: Props) {
   const [champions, setChampions] = useState<ChampionItem[]>([]);
@@ -196,15 +200,17 @@ export default function MenuScreen({
         </Text>
         <Text style={[styles.privacyText, { color: textSub }]}>
           {langue === 'fr'
-            ? '• Protection des enfants : SavoirCI est conçu pour les enfants de 3 à 10 ans sous la supervision de leurs parents. Aucune publicité tierce ni contenu inapproprié n’est affiché.\n• Données collectées : Seuls le prénom de l’enfant, sa tranche d’âge, l’identifiant du parent et le score d’étoiles sont enregistrés sur notre serveur sécurisé Supabase pour sauvegarder sa progression.\n• Contrôle parental : Les parents peuvent modifier ou supprimer le compte à tout moment sur simple demande. Les données ne sont jamais vendues ni partagées.'
-            : '• Child Protection: SavoirCI is designed for children aged 3 to 10 under parental supervision. No third-party ads or inappropriate content are displayed.\n• Data Collected: Only the child’s first name, age group, parent ID, and star score are stored on our secure Supabase server to save progress.\n• Parental Control: Parents can modify or delete the account at any time upon request. Data is never sold or shared.'}
+            ? '• Protection des enfants : SavoirCI est conçu pour les enfants de 3 à 10 ans sous la supervision de leurs parents. Aucune publicité tierce ni contenu inapproprié n’est affiché.\n• Données collectées : Seuls le prénom de l’enfant, sa tranche d’âge, l’identifiant du parent et le score d’étoiles sont enregistrés sur nos serveurs sécurisés pour sauvegarder sa progression.\n• Contrôle parental : Les parents peuvent modifier ou supprimer le compte à tout moment sur simple demande. Les données ne sont jamais vendues ni partagées.'
+            : '• Child Protection: SavoirCI is designed for children aged 3 to 10 under parental supervision. No third-party ads or inappropriate content are displayed.\n• Data Collected: Only the child’s first name, age group, parent ID, and star score are stored on our secure servers to save progress.\n• Parental Control: Parents can modify or delete the account at any time upon request. Data is never sold or shared.'}
         </Text>
+
       </View>
 
       <View style={[styles.card, { backgroundColor: bgCard }]}>
         <Text style={[styles.sectionTitle, { color: '#6A1B9A', marginBottom: 10 }]}>
           {langue === 'fr' ? '⚙️ Paramètres & Espace Parents' : '⚙️ Settings & Parents Space'}
         </Text>
+        
 
         <View style={styles.settingRow}>
           <View style={{ flex: 1 }}>
@@ -224,7 +230,39 @@ export default function MenuScreen({
           <Feather name="home" size={16} color="#FFFFFF" />
           <Text style={styles.homeReturnText}>
             {langue === 'fr' ? 'Retourner aux 8 Modules' : 'Back to the 8 Modules'}
-          </Text>
+          <Text style={[styles.settingLabel, { color: textMain, marginTop: 12 }]}>
+          {langue === 'fr' ? '⏰ Minuteur Parental (Temps d’écran)' : '⏰ Parental Timer (Screen Time)'}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          {[
+            { label: langue === 'fr' ? 'Illimité' : 'Unlimited', val: null },
+            { label: '15 min', val: 15 },
+            { label: '30 min', val: 30 },
+          ].map((opt) => {
+            const actif = limiteMinutes === opt.val;
+            return (
+              <TouchableOpacity
+                key={String(opt.val)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 9,
+                  borderRadius: 10,
+                  alignItems: 'center',
+                  backgroundColor: actif ? '#6A1B9A' : '#F3E5F5',
+                  borderWidth: 1,
+                  borderColor: '#CE93D8',
+                }}
+                onPress={() => onChangerLimiteMinutes(opt.val)}
+              >
+                <Text style={{ fontSize: 12, fontWeight: 'bold', color: actif ? '#FFFFFF' : '#6A1B9A' }}>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+    
+        </Text>
         </TouchableOpacity>
       </View>
       {/* SIGNATURE OFFICIELLE SAVOIRCI */}
@@ -239,6 +277,7 @@ export default function MenuScreen({
     </ScrollView>
   );
 }
+ 
 
 const styles = StyleSheet.create({
   scrollContent: { padding: 14, paddingBottom: 40, gap: 14 },
