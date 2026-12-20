@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import PersonnageAnime from '../components/PersonnageAnime';
 import { COULEURS_DATA, FORMES_DATA } from '../data/modulesData';
 import { Langue } from '../data/savoirData';
+import { jouerVoixIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;

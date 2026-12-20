@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import PersonnageAnime from '../components/PersonnageAnime';
 import { Langue } from '../data/savoirData';
+import { jouerVoixIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;

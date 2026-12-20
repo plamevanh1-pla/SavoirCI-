@@ -404,7 +404,7 @@ export default function ConnexionScreen({
             <View style={styles.onlinePill}>
               <View style={styles.greenDot} />
               <Text style={styles.onlineText}>
-                {langue === 'fr' ? 'Connecté à Internet & Supabase ☁️' : 'Connected to Internet & Supabase ☁️'}
+                {langue === 'fr' ? '🇨🇮 Espace Éducatif SavoirCI • Prêt' : '🇨🇮 SavoirCI Educational Space • Ready'}
               </Text>
             </View>
 

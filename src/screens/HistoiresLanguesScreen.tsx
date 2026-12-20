@@ -6,6 +6,7 @@ import PersonnageAnime from '../components/PersonnageAnime';
 import { CONTES_AFRICAINS_DATA, LANGUES_EXERCICES_DATA } from '../data/modulesData';
 import { Langue } from '../data/savoirData';
 import { TrancheAge } from './ConnexionScreen';
+import { jouerVoixIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;

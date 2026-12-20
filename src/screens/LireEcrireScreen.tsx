@@ -1,3 +1,4 @@
+import { jouerLettreIA } from '../utils/voixIA';
   import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
@@ -149,7 +150,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
     Speech.stop();
     setQuiParle(enfant);
     setBravo(avecBravo);
-    Speech.speak(texte, {
+    if (langue==="fr" && texte.length < 30) { const l=ALPHABET_COMPLET.find(x => texte.startsWith(x.maj + ",")); if(l?.maj){ jouerLettreIA(l.maj,langue,l.mot.en,()=>{setQuiParle(null);setBravo(false);}); return; } } Speech.speak(texte, {
       language: langue === 'fr' ? 'fr-FR' : 'en-US',
       pitch: enfant === 'Dro' ? 1.32 : 1.48,
       rate: 0.95,

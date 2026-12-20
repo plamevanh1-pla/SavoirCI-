@@ -1,4 +1,4 @@
-    import Feather from '@expo/vector-icons/Feather';
+import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import * as Speech from 'expo-speech';
@@ -27,9 +27,13 @@ import MenuScreen from './src/screens/MenuScreen';
 import MathsScreen from './src/screens/MathsScreen';
 import DefiEtTropheesModal from './src/components/DefiEtTropheesModal';
 import { useKeepAwake } from 'expo-keep-awake';
-
-
-type EcranActif =
+import { arreterVoixIA, CleVoixIA, jouerVoixIA } from './src/utils/voixIA';
+import { supabase } from './src/config/supabaseClient';
+import DicteeScreen from './src/screens/DicteeScreen';
+import CivismeScreen from './src/screens/CivismeScreen';
+import ColoriageScreen from './src/screens/ColoriageScreen';
+import AnimauxScreen from './src/screens/AnimauxScreen';
+  type EcranActif =
   | 'accueil'
   | 'alphabet'
   | 'maths'
@@ -41,6 +45,9 @@ type EcranActif =
   | 'langues'
   | 'sciences'
   | 'histoire_geo'
+  | 'dictee'
+  | 'civisme'
+  | 'coloriage'
   | 'parents';
 
 const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string }; modules: EcranActif[] }> = {
@@ -74,7 +81,8 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
   const [limiteMinutes, setLimiteMinutes] = useState<number | null>(null);
   const [tempsEcouleSec, setTempsEcouleSec] = useState(0);
   const [ecranPauseParental, setEcranPauseParental] = useState(false);
-
+  const [identifiantUser, setIdentifiantUser] = useState('');
+   
   const lightCycleAnim = useRef(new Animated.Value(0)).current;
   useKeepAwake();
 
@@ -145,6 +153,12 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
     setEtoilesTotales(nouveauTotal);
     try {
       await AsyncStorage.setItem('savoir_ci_etoiles', nouveauTotal.toString());
+      if (identifiantUser) {
+        await supabase
+          .from('profils_enfants')
+          .update({ etoiles: nouveauTotal })
+          .eq('identifiant', identifiantUser);
+      }
     } catch (e) {}
   };
 
@@ -152,30 +166,45 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
     const ordre: TrancheAge[] = ['3-4', '5-6', '7-8', '9-10'];
     const suivant = ordre[(ordre.indexOf(trancheAge) + 1) % ordre.length];
     setTrancheAge(suivant);
-    Speech.stop();
+    arreterVoixIA();
     Speech.speak(
       langue === 'fr' ? `Programme ${suivant} ans activé !` : `Ages ${suivant} program activated!`,
       { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
     );
   };
 
-  const ouvrirModule = async (cible: EcranActif, messageVocal: string) => {
-    try {
-      const etat = await Network.getNetworkStateAsync();
-      if (!etat.isConnected || etat.isInternetReachable === false) {
-        setEstConnecteApp(false);
-        return;
-      }
-    } catch (e) {}
+   const VOIX_PAR_MODULE: Partial<Record<EcranActif, CleVoixIA>> = {
+  alphabet: 'module_alphabet',
 
-    Speech.stop();
-    setEcran(cible);
-    Speech.speak(messageVocal, {
+  maths: 'module_maths',
+  animaux: 'module_animaux',
+  couleurs_formes: 'module_couleurs',
+  chansons: 'module_chansons',
+  jeux: 'module_jeux',
+  histoires: 'module_histoires',
+  langues: 'module_langues',
+  sciences: 'module_sciences',
+  histoire_geo: 'module_histoire_geo',
+};
+
+const ouvrirModule = (cible: EcranActif, texteOuCle?: string, messageEn?: string) => {
+  arreterVoixIA();
+  setEcran(cible);
+  const cleVoix = VOIX_PAR_MODULE[cible];
+  if (cleVoix) {
+    jouerVoixIA(cleVoix, langue, messageEn || texteOuCle || '');
+  } else if (texteOuCle) {
+    Speech.speak(texteOuCle, {
       language: langue === 'fr' ? 'fr-FR' : 'en-US',
       pitch: 1.38,
       rate: 0.96,
     });
-  };
+  }
+};
+
+
+
+    
 
   if (!estConnecteApp) {
     return (
@@ -533,16 +562,15 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
             </Animated.View>
           </View>
 
-          {/* BARRE BONUS : SCIENCES & HISTOIRE-GÉO CI (POUR LES 7-10 ANS & CURIEUX) */}
+        {/* BARRE BONUS : SCIENCES & HISTOIRE-GÉO CI (POUR LES 7-10 ANS & CURIEUX) */}
           <View style={styles.bonusRow}>
             <TouchableOpacity
               style={styles.bonusChip}
               onPress={() =>
                 ouvrirModule(
                   'sciences',
-                  langue === 'fr'
-                    ? 'Entrons en classe de Sciences avec Dro !'
-                    : 'Let us enter Science class with Dro!'
+                  'module_sciences',
+                  'Let us enter Science class with Dro!'
                 )
               }
             >
@@ -556,9 +584,8 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
               onPress={() =>
                 ouvrirModule(
                   'histoire_geo',
-                  langue === 'fr'
-                    ? 'Découvrons l’Histoire et la Géographie de la Côte d’Ivoire !'
-                    : 'Let us discover Côte d’Ivoire History and Geography!'
+                  'module_histoire_geo',
+                  'Let us discover Côte d’Ivoire History and Geography!'
                 )
               }
             >
@@ -569,16 +596,79 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
           </View>
         </ScrollView>
       )}
+     <TouchableOpacity
+     style={{
+    backgroundColor: '#6A1B9A',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  }}
+  onPress={() => ouvrirModule('dictee', 'module_alphabet', 'Welcome to AI Voice Spelling!')}
+>
+  <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 13.5 }}>
+    {langue === 'fr' ? '📝 Dictée Vocale IA (20 Mots)' : '📝 AI Voice Spelling (20 Words)'}
+  </Text>
+  </TouchableOpacity>
+   <TouchableOpacity
+  style={{
+    backgroundColor: '#009E60',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  }}
+  onPress={() => {
+    arreterVoixIA();
+    setEcran('civisme');
+  }}
+>
+  <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 13.5 }}>
+    {langue === 'fr' ? '🇨🇮 Éducation Civique & Politesse' : '🇨🇮 Civic Education & Manners'}
+  </Text>
+</TouchableOpacity>
+<TouchableOpacity
+  style={{
+    backgroundColor: '#F77F00',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  }}
+  onPress={() => {
+    arreterVoixIA();
+    setEcran('coloriage');
+  }}
+>
+  <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 13.5 }}>
+    {langue === 'fr' ? '🎨 Cahier de Coloriage Géant (12 Modèles)' : '🎨 Giant Coloring Book (12 Models)'}
+  </Text>
+</TouchableOpacity>
+
+
 
       {/* AFFICHAGE DES 8 MODULES */}
       <View style={{ flex: ecran === 'accueil' ? 0 : 1 }}>
-        {(ecran === 'alphabet' || ecran === 'animaux') && (
+        {ecran === 'alphabet' && (
           <LireEcrireScreen
             langue={langue}
             onGagnerEtoiles={ajouterEtoiles}
-            atelierInitial={ecran === 'animaux' ? 'animaux' : 'alphabet'}
+            atelierInitial="alphabet"
           />
         )}
+        {ecran === 'animaux' && (
+          <AnimauxScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+        )}
+
         {ecran === 'couleurs_formes' && (
           <CouleursFormesScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
         )}
@@ -605,6 +695,15 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
          domaineActif={ecran}
          onGagnerEtoiles={ajouterEtoiles}
        />
+     )}
+        {ecran === 'dictee' && (
+         <DicteeScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+     )}
+        {ecran === 'civisme' && (
+        <CivismeScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+     )}
+         {ecran === 'coloriage' && (
+         <ColoriageScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
      )}
 
         {ecran === 'parents' && (
