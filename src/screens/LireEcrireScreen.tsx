@@ -150,7 +150,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
     Speech.stop();
     setQuiParle(enfant);
     setBravo(avecBravo);
-    if (langue==="fr" && texte.length < 30) { const l=ALPHABET_COMPLET.find(x => texte.startsWith(x.maj + ",")); if(l?.maj){ jouerLettreIA(l.maj,langue,l.mot.en,()=>{setQuiParle(null);setBravo(false);}); return; } } Speech.speak(texte, {
+    if (langue==="fr" && texte.length < 30) { const mL=texte.match(/([A-Z])/i); const l=mL ? ALPHABET_COMPLET.find(x => x.maj === mL[1].toUpperCase()) : null; if(l?.maj){ jouerLettreIA(l.maj,langue,l.mot.en,()=>{setQuiParle(null);setBravo(false);}); return; } } Speech.speak(texte, {
       language: langue === 'fr' ? 'fr-FR' : 'en-US',
       pitch: enfant === 'Dro' ? 1.32 : 1.48,
       rate: 0.95,
@@ -257,7 +257,7 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
     }
   };
 
-  const modeSansScroll = atelier === 'ecrire' || atelier === 'cahier' || atelier === 'dessin';
+  const modeSansScroll = false;
 
   return (
     <ScrollView

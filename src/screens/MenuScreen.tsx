@@ -1,4 +1,5 @@
-    import Feather from '@expo/vector-icons/Feather';
+import Feather from '@expo/vector-icons/Feather';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
@@ -10,12 +11,13 @@ interface Props {
   etoilesTotales: number;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
-  limiteMinutes: number | null;
-  onChangerLimiteMinutes: (minutes: number | null) => void;
+  limiteMinutes?: number | null;
+  onChangerLimiteMinutes?: (minutes: number | null) => void;
   onChangerOnglet: (onglet: string) => void;
 }
 
 interface ChampionItem {
+  identifiant?: string;
   prenom_enfant: string;
   tranche_age: string;
   etoiles: number;
@@ -26,28 +28,64 @@ export default function MenuScreen({
   etoilesTotales,
   isDarkMode,
   onToggleDarkMode,
-  limiteMinutes,
+  limiteMinutes = null,
   onChangerLimiteMinutes,
   onChangerOnglet,
 }: Props) {
   const [champions, setChampions] = useState<ChampionItem[]>([]);
   const [chargementTop, setChargementTop] = useState(true);
+  const [prenomLocal, setPrenomLocal] = useState('');
+  const [ongletInfo, setOngletInfo] = useState<'aucun' | 'guide' | 'confidentialite'>('aucun');
 
   useEffect(() => {
-    chargerClassementChampions();
+    synchroniserEtChargerClassement();
   }, [etoilesTotales]);
 
-  const chargerClassementChampions = async () => {
+  const synchroniserEtChargerClassement = async () => {
     setChargementTop(true);
     try {
+      const idSaved = await AsyncStorage.getItem('savoir_ci_identifiant');
+      const prenomSaved = await AsyncStorage.getItem('savoir_ci_prenom');
+      const ageSaved = await AsyncStorage.getItem('savoir_ci_age');
+      if (prenomSaved) setPrenomLocal(prenomSaved);
+
+      if (idSaved && etoilesTotales > 0) {
+        await supabase
+          .from('profils_enfants')
+          .update({ etoiles: etoilesTotales })
+          .eq('identifiant', idSaved);
+      }
+
       const { data, error } = await supabase
         .from('profils_enfants')
-        .select('prenom_enfant, tranche_age, etoiles')
+        .select('identifiant, prenom_enfant, tranche_age, etoiles')
         .order('etoiles', { ascending: false })
         .limit(10);
 
       if (!error && data) {
-        setChampions(data);
+        const listeMaj = data.map((item) => {
+          if (
+            (idSaved && item.identifiant === idSaved) ||
+            (prenomSaved && item.prenom_enfant.toLowerCase() === prenomSaved.toLowerCase())
+          ) {
+            return { ...item, etoiles: Math.max(item.etoiles || 0, etoilesTotales) };
+          }
+          return item;
+        });
+
+        if (
+          prenomSaved &&
+          !listeMaj.some((c) => c.prenom_enfant.toLowerCase() === prenomSaved.toLowerCase())
+        ) {
+          listeMaj.push({ identifiant: idSaved || "local",
+            prenom_enfant: prenomSaved,
+            tranche_age: ageSaved || '5-6',
+            etoiles: etoilesTotales,
+          });
+        }
+
+        listeMaj.sort((a, b) => (b.etoiles || 0) - (a.etoiles || 0));
+        setChampions(listeMaj.slice(0, 10));
       }
     } catch (e) {
     } finally {
@@ -94,9 +132,9 @@ export default function MenuScreen({
       { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
     );
   };
-
   return (
     <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* DIPLÔME OFFICIEL */}
       <TouchableOpacity
         style={[styles.diplomaCard, { backgroundColor: bgCard, borderColor: niveau.couleur }]}
         onPress={feliciterDiplome}
@@ -115,6 +153,7 @@ export default function MenuScreen({
         </Text>
       </TouchableOpacity>
 
+      {/* CLASSEMENT TOP 10 AVEC ÉTOILES À JOUR */}
       <View style={[styles.card, { backgroundColor: bgCard }]}>
         <View style={styles.sectionHeaderRow}>
           <Text style={[styles.sectionTitle, { color: '#6A1B9A' }]}>
@@ -122,7 +161,7 @@ export default function MenuScreen({
               ? '🏆 Classement des Champions (Top 10 CI)'
               : '🏆 Champions Leaderboard (Top 10 CI)'}
           </Text>
-          <TouchableOpacity style={styles.refreshMiniBtn} onPress={chargerClassementChampions}>
+          <TouchableOpacity style={styles.refreshMiniBtn} onPress={synchroniserEtChargerClassement}>
             <Feather name="refresh-cw" size={14} color="#6A1B9A" />
           </TouchableOpacity>
         </View>
@@ -140,17 +179,22 @@ export default function MenuScreen({
             {champions.map((eleve, idx) => {
               const medaille = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
               const estPodium = idx < 3;
+              const estMoi =
+                prenomLocal && eleve.prenom_enfant.toLowerCase() === prenomLocal.toLowerCase();
               return (
                 <View
                   key={idx}
                   style={[
                     styles.leaderRow,
                     estPodium && { backgroundColor: '#FFF8E1', borderColor: '#FFD54F' },
+                    estMoi && { borderColor: '#009E60', borderWidth: 2 },
                   ]}
                 >
                   <Text style={styles.rankMedal}>{medaille}</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.championName}>{eleve.prenom_enfant}</Text>
+                    <Text style={styles.championName}>
+                      {eleve.prenom_enfant} {estMoi ? (langue === 'fr' ? '(Toi)' : '(You)') : ''}
+                    </Text>
                     <Text style={styles.championAge}>
                       {langue === 'fr' ? `Niveau ${eleve.tranche_age} ans` : `Ages ${eleve.tranche_age}`}
                     </Text>
@@ -164,53 +208,93 @@ export default function MenuScreen({
           </View>
         )}
       </View>
-      <View style={[styles.card, { backgroundColor: bgCard }]}>
-        <Text style={[styles.sectionTitle, { color: '#6A1B9A', marginBottom: 8 }]}>
-          {langue === 'fr' ? '📘 Comment utiliser SavoirCI ?' : '📘 How to use SavoirCI?'}
-        </Text>
-        <View style={{ gap: 8 }}>
-          <Text style={[styles.guideStep, { color: textMain }]}>
-            {langue === 'fr'
-              ? '1️⃣ Choisis l’âge de l’enfant (3–4, 5–6, 7–8 ou 9–10 ans) : le programme s’adapte automatiquement.'
-              : '1️⃣ Select the child’s age (3–4, 5–6, 7–8, or 9–10 yrs): activities adapt automatically.'}
+
+      {/* ONGLETS CLIQUABLES : COMMENT UTILISER & POLITIQUE DE CONFIDENTIALITÉ */}
+      <View style={styles.infoTabsRow}>
+        <TouchableOpacity
+          style={[styles.infoTabBtn, ongletInfo === 'guide' && styles.infoTabBtnActive]}
+          onPress={() => setOngletInfo(ongletInfo === 'guide' ? 'aucun' : 'guide')}
+        >
+          <Feather name="book-open" size={16} color={ongletInfo === 'guide' ? '#FFFFFF' : '#6A1B9A'} />
+          <Text style={[styles.infoTabText, ongletInfo === 'guide' && { color: '#FFFFFF' }]}>
+            {langue === 'fr' ? 'Comment utiliser SavoirCI' : 'How to use SavoirCI'}
           </Text>
-          <Text style={[styles.guideStep, { color: textMain }]}>
-            {langue === 'fr'
-              ? '2️⃣ Touche Dro 👦🏾 ou Mahika 👧🏾 pour écouter les consignes, les lettres, les cris d’animaux et les contes.'
-              : '2️⃣ Tap Dro 👦🏾 or Mahika 👧🏾 to listen to instructions, letters, animal sounds, and stories.'}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.infoTabBtn,
+            { borderColor: '#2E7D32' },
+            ongletInfo === 'confidentialite' && { backgroundColor: '#2E7D32', borderColor: '#2E7D32' },
+          ]}
+          onPress={() => setOngletInfo(ongletInfo === 'confidentialite' ? 'aucun' : 'confidentialite')}
+        >
+          <Feather
+            name="shield"
+            size={16}
+            color={ongletInfo === 'confidentialite' ? '#FFFFFF' : '#2E7D32'}
+          />
+          <Text
+            style={[
+              styles.infoTabText,
+              { color: '#2E7D32' },
+              ongletInfo === 'confidentialite' && { color: '#FFFFFF' },
+            ]}
+          >
+            {langue === 'fr' ? 'Confidentialité & Sécurité' : 'Privacy & Safety'}
           </Text>
-          <Text style={[styles.guideStep, { color: textMain }]}>
-            {langue === 'fr'
-              ? '3️⃣ Écris sur la Vraie Ardoise, tourne les 26 pages du Cahier et dessine au Feutre avec ton doigt.'
-              : '3️⃣ Write on the Real Slate, turn the 26 Notebook pages, and draw with Markers using your finger.'}
+        </TouchableOpacity>
+      </View>
+
+      {ongletInfo === 'guide' && (
+        <View style={[styles.card, { backgroundColor: bgCard }]}>
+          <Text style={[styles.sectionTitle, { color: '#6A1B9A', marginBottom: 8 }]}>
+            {langue === 'fr' ? '📘 Comment utiliser SavoirCI ?' : '📘 How to use SavoirCI?'}
           </Text>
-          <Text style={[styles.guideStep, { color: textMain }]}>
+          <View style={{ gap: 8 }}>
+            <Text style={[styles.guideStep, { color: textMain }]}>
+              {langue === 'fr'
+                ? '1️⃣ Choisis l’âge de l’enfant (3–4, 5–6, 7–8 ou 9–10 ans) : le programme s’adapte automatiquement.'
+                : '1️⃣ Select the child’s age (3–4, 5–6, 7–8, or 9–10 yrs): activities adapt automatically.'}
+            </Text>
+            <Text style={[styles.guideStep, { color: textMain }]}>
+              {langue === 'fr'
+                ? '2️⃣ Touche Dro 👦🏾 ou Mahika 👧🏾 pour écouter les voix naturelles d’enfants, les lettres, les cris d’animaux et les contes.'
+                : '2️⃣ Tap Dro 👦🏾 or Mahika 👧🏾 to listen to natural kid voices, letters, animal sounds, and stories.'}
+            </Text>
+            <Text style={[styles.guideStep, { color: textMain }]}>
+              {langue === 'fr'
+                ? '3️⃣ Écris sur la Vraie Ardoise, tourne les 26 pages du Cahier et colorie au Feutre avec ton doigt.'
+                : '3️⃣ Write on the Real Slate, turn the 26 Notebook pages, and color with Markers using your finger.'}
+            </Text>
+            <Text style={[styles.guideStep, { color: textMain }]}>
+              {langue === 'fr'
+                ? '4️⃣ Gagne des Étoiles ⭐ à chaque exercice réussi pour monter dans le Classement Top 10 de Côte d’Ivoire !'
+                : '4️⃣ Earn Stars ⭐ on every completed exercise to climb the Top 10 Côte d’Ivoire Leaderboard!'}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {ongletInfo === 'confidentialite' && (
+        <View style={[styles.card, { backgroundColor: bgCard, borderColor: '#2E7D32' }]}>
+          <Text style={[styles.sectionTitle, { color: '#2E7D32', marginBottom: 8 }]}>
             {langue === 'fr'
-              ? '4️⃣ Gagne des Étoiles ⭐ à chaque exercice réussi pour monter dans le Classement Top 10 de Côte d’Ivoire !'
-              : '4️⃣ Earn Stars ⭐ on every completed exercise to climb the Top 10 Côte d’Ivoire Leaderboard!'}
+              ? '🛡️ Politique de Confidentialité & Sécurité'
+              : '🛡️ Privacy Policy & Child Safety'}
+          </Text>
+          <Text style={[styles.privacyText, { color: textSub }]}>
+            {langue === 'fr'
+              ? '• Protection des enfants : SavoirCI est conçu pour les enfants de 3 à 10 ans sous la supervision de leurs parents. Aucune publicité tierce ni contenu inapproprié n’est affiché.\n• Données collectées : Seuls le prénom de l’enfant, sa tranche d’âge, l’identifiant du parent et le score d’étoiles sont enregistrés de manière sécurisée pour sauvegarder sa progression.\n• Contrôle parental : Les parents peuvent modifier ou supprimer le compte à tout moment sur simple demande. Les données ne sont jamais vendues ni partagées.'
+              : '• Child Protection: SavoirCI is designed for children aged 3 to 10 under parental supervision. No third-party ads or inappropriate content are displayed.\n• Data Collected: Only the child’s first name, age group, parent ID, and star score are securely stored to save progress.\n• Parental Control: Parents can modify or delete the account at any time upon request. Data is never sold or shared.'}
           </Text>
         </View>
-      </View>
-
-      <View style={[styles.card, { backgroundColor: bgCard }]}>
-        <Text style={[styles.sectionTitle, { color: '#2E7D32', marginBottom: 8 }]}>
-          {langue === 'fr'
-            ? '🛡️ Politique de Confidentialité & Sécurité'
-            : '🛡️ Privacy Policy & Child Safety'}
-        </Text>
-        <Text style={[styles.privacyText, { color: textSub }]}>
-          {langue === 'fr'
-            ? '• Protection des enfants : SavoirCI est conçu pour les enfants de 3 à 10 ans sous la supervision de leurs parents. Aucune publicité tierce ni contenu inapproprié n’est affiché.\n• Données collectées : Seuls le prénom de l’enfant, sa tranche d’âge, l’identifiant du parent et le score d’étoiles sont enregistrés sur nos serveurs sécurisés pour sauvegarder sa progression.\n• Contrôle parental : Les parents peuvent modifier ou supprimer le compte à tout moment sur simple demande. Les données ne sont jamais vendues ni partagées.'
-            : '• Child Protection: SavoirCI is designed for children aged 3 to 10 under parental supervision. No third-party ads or inappropriate content are displayed.\n• Data Collected: Only the child’s first name, age group, parent ID, and star score are stored on our secure servers to save progress.\n• Parental Control: Parents can modify or delete the account at any time upon request. Data is never sold or shared.'}
-        </Text>
-
-      </View>
-
+      )}
+      {/* PARAMÈTRES & ESPACE PARENTS */}
       <View style={[styles.card, { backgroundColor: bgCard }]}>
         <Text style={[styles.sectionTitle, { color: '#6A1B9A', marginBottom: 10 }]}>
           {langue === 'fr' ? '⚙️ Paramètres & Espace Parents' : '⚙️ Settings & Parents Space'}
         </Text>
-        
 
         <View style={styles.settingRow}>
           <View style={{ flex: 1 }}>
@@ -220,20 +304,22 @@ export default function MenuScreen({
             <Text style={[styles.settingDesc, { color: textSub }]}>
               {langue === 'fr'
                 ? 'Protège les yeux de l’enfant le soir'
-                : 'Protects child’s eyes in the evening'}
+                : 'Protects the child’s eyes in the evening'}
             </Text>
           </View>
           <Switch value={isDarkMode} onValueChange={onToggleDarkMode} trackColor={{ true: '#6A1B9A' }} />
         </View>
 
-        <TouchableOpacity style={styles.homeReturnBtn} onPress={() => onChangerOnglet('accueil')}>
-          <Feather name="home" size={16} color="#FFFFFF" />
-          <Text style={styles.homeReturnText}>
-            {langue === 'fr' ? 'Retourner aux 8 Modules' : 'Back to the 8 Modules'}
-          <Text style={[styles.settingLabel, { color: textMain, marginTop: 12 }]}>
-          {langue === 'fr' ? '⏰ Minuteur Parental (Temps d’écran)' : '⏰ Parental Timer (Screen Time)'}
+        <Text style={[styles.settingLabel, { color: textMain, marginTop: 14 }]}>
+          {langue === 'fr' ? '⏰ Contrôle Parental (Temps d’écran)' : '⏰ Parental Control (Screen Time)'}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+        <Text style={[styles.settingDesc, { color: textSub, marginBottom: 8 }]}>
+          {langue === 'fr'
+            ? 'Limite la durée d’utilisation avant une pause'
+            : 'Limit usage duration before a break'}
+        </Text>
+
+        <View style={styles.timerRow}>
           {[
             { label: langue === 'fr' ? 'Illimité' : 'Unlimited', val: null },
             { label: '15 min', val: 15 },
@@ -243,29 +329,27 @@ export default function MenuScreen({
             return (
               <TouchableOpacity
                 key={String(opt.val)}
-                style={{
-                  flex: 1,
-                  paddingVertical: 9,
-                  borderRadius: 10,
-                  alignItems: 'center',
-                  backgroundColor: actif ? '#6A1B9A' : '#F3E5F5',
-                  borderWidth: 1,
-                  borderColor: '#CE93D8',
+                style={[styles.timerChip, actif && styles.timerChipActive]}
+                onPress={() => {
+                  if (onChangerLimiteMinutes) onChangerLimiteMinutes(opt.val);
                 }}
-                onPress={() => onChangerLimiteMinutes(opt.val)}
               >
-                <Text style={{ fontSize: 12, fontWeight: 'bold', color: actif ? '#FFFFFF' : '#6A1B9A' }}>
+                <Text style={[styles.timerChipText, actif && { color: '#FFFFFF' }]}>
                   {opt.label}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
-    
-        </Text>
+
+        <TouchableOpacity style={styles.homeReturnBtn} onPress={() => onChangerOnglet('accueil')}>
+          <Feather name="home" size={16} color="#FFFFFF" />
+          <Text style={styles.homeReturnText}>
+            {langue === 'fr' ? 'Retourner aux Modules' : 'Back to Modules'}
+          </Text>
         </TouchableOpacity>
       </View>
-      {/* SIGNATURE OFFICIELLE SAVOIRCI */}
+
       <View style={styles.signatureBox}>
         <Text style={styles.signatureText}>
           {langue === 'fr'
@@ -273,14 +357,12 @@ export default function MenuScreen({
             : 'Produced by SavoirCI 🇨🇮 • Version 2.0.0\nAll rights reserved © 2026 • Bouaké, Côte d’Ivoire'}
         </Text>
       </View>
-
     </ScrollView>
   );
 }
- 
 
 const styles = StyleSheet.create({
-  scrollContent: { padding: 14, paddingBottom: 40, gap: 14 },
+  scrollContent: { padding: 14, paddingBottom: 110, gap: 14 },
   diplomaCard: {
     borderRadius: 20,
     padding: 18,
@@ -331,16 +413,54 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   championStarsText: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },
+  infoTabsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  infoTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#6A1B9A',
+    gap: 6,
+  },
+  infoTabBtnActive: {
+    backgroundColor: '#6A1B9A',
+  },
+  infoTabText: {
+    fontSize: 11.5,
+    fontWeight: 'bold',
+    color: '#6A1B9A',
+    textAlign: 'center',
+  },
   guideStep: { fontSize: 12.5, lineHeight: 19 },
   privacyText: { fontSize: 12, lineHeight: 19 },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   settingLabel: { fontSize: 14, fontWeight: 'bold' },
   settingDesc: { fontSize: 11.5, marginTop: 2 },
+  timerRow: { flexDirection: 'row', gap: 8 },
+  timerChip: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: 'center',
+    backgroundColor: '#F3E5F5',
+    borderWidth: 1,
+    borderColor: '#CE93D8',
+  },
+  timerChipActive: { backgroundColor: '#6A1B9A', borderColor: '#6A1B9A' },
+  timerChipText: { fontSize: 12, fontWeight: 'bold', color: '#6A1B9A' },
   homeReturnBtn: {
     backgroundColor: '#6A1B9A',
     flexDirection: 'row',
@@ -349,13 +469,10 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
     gap: 8,
-    marginTop: 14,
+    marginTop: 16,
   },
   homeReturnText: { color: '#FFFFFF', fontSize: 14, fontWeight: 'bold' },
-    signatureBox: {
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
+  signatureBox: { alignItems: 'center', paddingVertical: 8 },
   signatureText: {
     fontSize: 11.5,
     fontWeight: 'bold',
@@ -363,5 +480,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 17,
   },
-
 });

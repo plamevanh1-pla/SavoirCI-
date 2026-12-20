@@ -295,7 +295,7 @@ criPlayer.play();
 }
 
 const styles = StyleSheet.create({
-  scrollContent: { padding: 14, paddingBottom: 40, gap: 12 },
+  scrollContent: { padding: 14, paddingBottom: 130, gap: 12 },
   heroesRow: {
     flexDirection: 'row',
     alignItems: 'center',
