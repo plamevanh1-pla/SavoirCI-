@@ -1,3 +1,4 @@
+import SavoirTVScreen from './src/screens/SavoirTVScreen';
 import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
@@ -47,7 +48,7 @@ import AnimauxScreen from './src/screens/AnimauxScreen';
   | 'histoire_geo'
   | 'dictee'
   | 'civisme'
-  | 'coloriage'
+  | 'coloriage' | 'tv'
   | 'parents';
 
 const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string }; modules: EcranActif[] }> = {
@@ -586,6 +587,18 @@ const ouvrirModule = (cible: EcranActif, texteOuCle?: string, messageEn?: string
               </Text>
             </TouchableOpacity>
           </View>
+        
+          <TouchableOpacity
+            style={{ backgroundColor: '#D81B60', borderRadius: 14, padding: 13, marginTop: 8, alignItems: 'center' }}
+            onPress={() => {
+              arreterVoixIA();
+              setEcran('tv');
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 }}>
+              {langue === 'fr' ? '📺 SavoirCI TV : 8 Dessins Animés Éducatifs' : '📺 SavoirCI TV: 8 Educational Cartoons'}
+            </Text>
+          </TouchableOpacity>
         </ScrollView>
       )}
      <TouchableOpacity
@@ -694,7 +707,10 @@ const ouvrirModule = (cible: EcranActif, texteOuCle?: string, messageEn?: string
         {ecran === 'civisme' && (
         <CivismeScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
      )}
-         {ecran === 'coloriage' && (
+         {ecran === 'tv' && (
+          <SavoirTVScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
+        )}
+        {ecran === 'coloriage' && (
          <ColoriageScreen langue={langue} onGagnerEtoiles={ajouterEtoiles} />
      )}
 
