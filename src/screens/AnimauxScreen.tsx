@@ -80,40 +80,41 @@ export default function AnimauxScreen({ langue, onGagnerEtoiles }: Props) {
     }
   };
 
-  const ecouterCriEtVoix = (animal: AnimalItem) => {
+     const ecouterCriEtVoix = (animal: AnimalItem) => {
     stopperAudioAnimal();
     setAnimalSelectionne(animal);
 
     try {
       const criPlayer = createAudioPlayer(animal.cri);
       playerRef.current = criPlayer;
-      criPlayer.addListener('playbackStatusUpdate', (s) => {
-        if (s.didJustFinish) {
-          criPlayer.remove();
-          setQuiParle(animal.perso);
-          if (langue === 'fr') {
-            const voixPlayer = createAudioPlayer(animal.voix);
-            playerRef.current = voixPlayer;
-voixPlayer.addListener('playbackStatusUpdate', (sv) => {
-if (sv.didJustFinish) {
-setQuiParle(null);
-voixPlayer.remove();
-}
-});
-voixPlayer.play();
-} else {
-Speech.speak(animal.nom.en + '! Lives in ' + animal.habitat.en + '.', {
+      criPlayer.play();
+    } catch (e) {}
 
-language: 'en-US',
-pitch: animal.perso === 'Mahika' ? 1.45 : 1.32,
-onDone: () => setQuiParle(null),
-});
-}
-}
-});
-criPlayer.play();
-} catch (e) {}
-};
+    setTimeout(() => {
+      setQuiParle(animal.perso);
+      if (langue === 'fr') {
+        try {
+          if (playerRef.current) {
+            playerRef.current.pause();
+            playerRef.current.remove();
+          }
+          const voixPlayer = createAudioPlayer(animal.voix);
+          playerRef.current = voixPlayer;
+          voixPlayer.play();
+          setTimeout(() => setQuiParle(null), 2600);
+        } catch (e) {
+          setQuiParle(null);
+        }
+      } else {
+        Speech.speak(animal.nom.en + '! Lives in ' + animal.habitat.en + '.', {
+          language: 'en-US',
+          pitch: animal.perso === 'Mahika' ? 1.45 : 1.32,
+          onDone: () => setQuiParle(null),
+        });
+      }
+    }, 1150);
+  };
+
   const QUIZ_CRIS_ANIMAUX = [
     { cible: ANIMAUX_COMPLETS_30[0], options: [ANIMAUX_COMPLETS_30[0], ANIMAUX_COMPLETS_30[24], ANIMAUX_COMPLETS_30[20]], bonne: 0 },
     { cible: ANIMAUX_COMPLETS_30[11], options: [ANIMAUX_COMPLETS_30[14], ANIMAUX_COMPLETS_30[11], ANIMAUX_COMPLETS_30[25]], bonne: 1 },

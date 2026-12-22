@@ -1,3 +1,6 @@
+import { CATALOGUE_VOIX_EXACTES } from './catalogueVoixExactes'; 
+import { CATALOGUE_VOIX_EXACTES_EN } from './catalogueVoixExactesEn';
+
  import { createAudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Langue } from '../data/savoirData';
@@ -231,57 +234,65 @@ export function jouerLettreIA(
   });
 }
 
-export function parlerEnfantIA(texte: string, langue: Langue, onFin?: () => void) {
+  export function parlerEnfantIA(texte: string, langue: Langue, onFin?: () => void) {
   arreterVoixIA();
 
-  if (langue === 'fr') {
-    const t = texte.toLowerCase();
-    let cle: CleVoixIA = 'jeu_consigne';
+  const catalogue = langue === 'fr' ? CATALOGUE_VOIX_EXACTES : CATALOGUE_VOIX_EXACTES_EN;
+  const brut = texte.trim();
+  const cleDirecte = brut.toLowerCase();
 
+  const morceaux: any[] = [];
+  if (catalogue[cleDirecte]) {
+    morceaux.push(catalogue[cleDirecte]);
+  } else {
+    const phrases = brut.split(/(?<=[.!?])\s+/);
+    for (const ph of phrases) {
+      const k = ph.trim().toLowerCase();
+      if (catalogue[k]) morceaux.push(catalogue[k]);
+    }
+  }
+
+  if (morceaux.length > 0) {
+    let i = 0;
+    const jouerSuivant = () => {
+      if (i >= morceaux.length) {
+        if (onFin) onFin();
+        return;
+      }
+      try {
+        const player = createAudioPlayer(morceaux[i]);
+        lecteurActif = player;
+        i++;
+        player.addListener('playbackStatusUpdate', (st) => {
+          if (st.didJustFinish) {
+            player.remove();
+            jouerSuivant();
+          }
+        });
+        player.play();
+      } catch (e) {
+        if (onFin) onFin();
+      }
+    };
+    jouerSuivant();
+    return;
+  }
+
+  if (langue === 'fr') {
+    const t = cleDirecte;
+    let cle: CleVoixIA = 'jeu_consigne';
     if (t.includes('3-4')) cle = 'age_3_4';
     else if (t.includes('5-6')) cle = 'age_5_6';
     else if (t.includes('7-8')) cle = 'age_7_8';
     else if (t.includes('9-10')) cle = 'age_9_10';
     else if (t.includes('temps de jeu') || t.includes('repose')) cle = 'pause_ecran';
     else if (t.includes('attrape vite')) cle = 'defi_go';
-    else if (t.includes('super bonus') && t.includes('essaie')) cle = 'defi_essai';
-    else if (t.includes('réflexe') || t.includes('défi quotidien')) cle = 'defi_bravo';
     else if (t.includes('diplôme') || t.includes('grade')) cle = 'diplome_bravo';
-    else if (t.includes('colorie d’abord') || t.includes("colorie d'abord")) cle = 'coloriage_vide';
-    else if (t.includes('feutre') || t.includes('crinière') || t.includes('carapace') || t.includes('colorie')) cle = 'coloriage_conseil';
-    else if (t.includes('orange')) cle = 'coul_orange';
-    else if (t.includes('vert')) cle = 'coul_vert';
-    else if (t.includes('jaune')) cle = 'coul_jaune';
-    else if (t.includes('rouge')) cle = 'coul_rouge';
-    else if (t.includes('bleu')) cle = 'coul_bleu';
-    else if (t.includes('violet')) cle = 'coul_violet';
-    else if (t.includes('rose')) cle = 'coul_rose';
-    else if (t.includes('marron')) cle = 'coul_marron';
-    else if (t.includes('noir')) cle = 'coul_noir';
-    else if (t.includes('blanc')) cle = 'coul_blanc';
-    else if (t.includes('cercle') || t.includes('rond')) cle = 'forme_cercle';
-    else if (t.includes('carré')) cle = 'forme_carre';
-    else if (t.includes('triangle')) cle = 'forme_triangle';
-    else if (t.includes('rectangle')) cle = 'forme_rectangle';
-    else if (t.includes('étoile')) cle = 'forme_etoile';
-    else if (t.includes('cœur') || t.includes('coeur')) cle = 'forme_coeur';
-    else if (t.includes('tortue')) cle = 'conte_1';
-    else if (t.includes('anansi') || t.includes('araignée')) cle = 'conte_2';
-    else if (t.includes('forêt') || t.includes('taï') || t.includes('conte') || t.includes('il était une fois')) cle = 'conte_3';
-    else if (t.includes('langue')) cle = 'langue_bravo';
-    else if (t.includes('relis bien')) cle = 'langue_essai';
-    else if (t.includes('calcul') || t.includes('addition') || t.includes('table') || t.includes('fois') || t.includes('égale')) cle = 'maths_lecture';
-    else if (t.includes('plante') || t.includes('corps') || t.includes('science') || t.includes('eau')) cle = 'sciences_lecture';
-    else if (t.includes('côte d’ivoire') || t.includes('abidjan') || t.includes('yamoussoukro') || t.includes('fleuve')) cle = 'histgeo_lecture';
-    else if (t.includes('paire')) cle = 'jeux_paire';
-    else if (t.includes('puzzle')) cle = 'jeux_puzzle';
-    else if (t.includes('leçon')) cle = 'lecon_jour';
     else if (t.includes('akwaba') || t.includes('bienvenue')) cle = 'akwaba_dro';
-    else if (t.includes('essaie') || t.includes('presque') || t.includes('regarde bien') || t.includes('réfléchis')) cle = 'essaie_encore';
-    else if (t.includes('bravo') || t.includes('félicitations') || t.includes('excellent') || t.includes('super') || t.includes('gagné')) {
+    else if (t.includes('essaie') || t.includes('presque') || t.includes('regarde')) cle = 'essaie_encore';
+    else if (t.includes('bravo') || t.includes('félicitations') || t.includes('excellent') || t.includes('super')) {
       cle = Math.random() > 0.5 ? 'bravo_dro' : 'bravo_mahika';
     }
-
     jouerVoixIA(cle, 'fr', texte, onFin);
     return;
   }
