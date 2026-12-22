@@ -1,3 +1,4 @@
+import { parlerEnfantIA } from '../utils/voixIA';
    import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -123,12 +124,10 @@ export default function ConnexionScreen({
     etoilesCloud?: number
   ) => {
     Speech.stop();
-    Speech.speak(
+    parlerEnfantIA(
       langue === 'fr'
         ? `Akwaba ${enfant} ! Ton espace ${age} ans est prêt avec Dro et Mahika !`
-        : `Akwaba ${enfant}! Your ${age} years space is ready with Dro and Mahika!`,
-      { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.38, rate: 0.95 }
-    );
+        : `Akwaba ${enfant}! Your ${age} years space is ready with Dro and Mahika!`, langue);
     onConnexionReussie(parent, enfant, age, idUser, etoilesCloud);
   };
 

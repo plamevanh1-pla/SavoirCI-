@@ -27,7 +27,7 @@ import MenuScreen from './src/screens/MenuScreen';
 import MathsScreen from './src/screens/MathsScreen';
 import DefiEtTropheesModal from './src/components/DefiEtTropheesModal';
 import { useKeepAwake } from 'expo-keep-awake';
-import { arreterVoixIA, CleVoixIA, jouerVoixIA } from './src/utils/voixIA';
+import { arreterVoixIA, CleVoixIA, jouerVoixIA, parlerEnfantIA } from './src/utils/voixIA';
 import { supabase } from './src/config/supabaseClient';
 import DicteeScreen from './src/screens/DicteeScreen';
 import CivismeScreen from './src/screens/CivismeScreen';
@@ -104,12 +104,10 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
     setTempsEcouleSec((prev) => {
       if (prev + 1 >= limiteMinutes * 60) {
         Speech.stop();
-        Speech.speak(
+        parlerEnfantIA(
           langue === 'fr'
             ? 'Le temps de jeu est terminé ! Repose tes yeux et appelle Papa ou Maman.'
-            : 'Playtime is over! Rest your eyes and call Mom or Dad.',
-          { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
-        );
+            : 'Playtime is over! Rest your eyes and call Mom or Dad.', langue);
         setEcranPauseParental(true);
         return 0;
       }
@@ -167,10 +165,8 @@ const RECOMMANDATIONS_AGE: Record<TrancheAge, { titre: { fr: string; en: string 
     const suivant = ordre[(ordre.indexOf(trancheAge) + 1) % ordre.length];
     setTrancheAge(suivant);
     arreterVoixIA();
-    Speech.speak(
-      langue === 'fr' ? `Programme ${suivant} ans activé !` : `Ages ${suivant} program activated!`,
-      { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
-    );
+    parlerEnfantIA(
+      langue === 'fr' ? `Programme ${suivant} ans activé !` : `Ages ${suivant} program activated!`, langue);
   };
 
    const VOIX_PAR_MODULE: Partial<Record<EcranActif, CleVoixIA>> = {
@@ -194,11 +190,7 @@ const ouvrirModule = (cible: EcranActif, texteOuCle?: string, messageEn?: string
   if (cleVoix) {
     jouerVoixIA(cleVoix, langue, messageEn || texteOuCle || '');
   } else if (texteOuCle) {
-    Speech.speak(texteOuCle, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: 1.38,
-      rate: 0.96,
-    });
+    parlerEnfantIA(texteOuCle, langue);
   }
 };
 

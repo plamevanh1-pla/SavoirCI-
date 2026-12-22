@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import PersonnageAnime from '../components/PersonnageAnime';
 import { Langue } from '../data/savoirData';
-import { jouerVoixIA } from '../utils/voixIA';
+import { arreterVoixIA, parlerEnfantIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;
@@ -78,28 +78,15 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
     };
   }, [indexThemeMemory]);
 
-  const feliciter = (perso: 'Dro' | 'Mahika', msg: string) => {
-    Speech.stop();
-    setQuiParle(perso);
-    setBravo(true);
-    Speech.speak(msg, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: perso === 'Dro' ? 1.32 : 1.48,
-      rate: 0.95,
-      onDone: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onStopped: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onError: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-    });
-  };
+ const feliciter = (perso: 'Dro' | 'Mahika', msg: string) => {
+  arreterVoixIA();
+  setQuiParle(perso);
+  setBravo(true);
+  parlerEnfantIA(msg, langue, () => {
+    setQuiParle(null);
+    setBravo(false);
+  });
+};
 
   const initialiserMemory = (themeIdx = indexThemeMemory) => {
     const emojisBase = THEMES_MEMORY[themeIdx].cartes;
@@ -178,10 +165,8 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
       );
     } else {
       Speech.stop();
-      Speech.speak(
-        langue === 'fr' ? 'Observe bien la suite et essaie encore !' : 'Look closely and try again!',
-        { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.45 }
-      );
+      parlerEnfantIA(
+        langue === 'fr' ? 'Observe bien la suite et essaie encore !' : 'Look closely and try again!', langue);
     }
   };
 
@@ -198,10 +183,8 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
       );
     } else {
       Speech.stop();
-      Speech.speak(
-        langue === 'fr' ? 'Réfléchis bien et essaie le suivant !' : 'Think carefully and try the next one!',
-        { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.35 }
-      );
+      parlerEnfantIA(
+        langue === 'fr' ? 'Réfléchis bien et essaie le suivant !' : 'Think carefully and try the next one!', langue);
     }
   };
   return (

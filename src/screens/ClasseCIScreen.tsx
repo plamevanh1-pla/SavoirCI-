@@ -1,3 +1,4 @@
+import { arreterVoixIA, parlerEnfantIA } from '../utils/voixIA';
   import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useState } from 'react';
@@ -102,14 +103,7 @@ export default function ClasseCIScreen({ langue, domaineActif, onGagnerEtoiles }
     setQuiParle(enfant);
     const texte =
       enfant === 'Dro' ? leconActuelle.dialogueKoffi[langue] : leconActuelle.dialogueAya[langue];
-    Speech.speak(texte, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: enfant === 'Dro' ? 1.32 : 1.48,
-      rate: 0.96,
-      onDone: () => setQuiParle(null),
-      onStopped: () => setQuiParle(null),
-      onError: () => setQuiParle(null),
-    });
+    parlerEnfantIA(texte, langue, () => setQuiParle(null));
   };
 
   const validerChoixChrono = (idx: number) => {

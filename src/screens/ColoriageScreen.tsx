@@ -5,7 +5,7 @@ import { PanResponder, ScrollView, StyleSheet, Text, TouchableOpacity, View } fr
 import Svg, { Path } from 'react-native-svg';
 import PersonnageAnime from '../components/PersonnageAnime';
 import { Langue } from '../data/savoirData';
-import { arreterVoixIA, jouerVoixIA } from '../utils/voixIA';
+import { arreterVoixIA, jouerVoixIA, parlerEnfantIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;
@@ -100,22 +100,13 @@ export default function ColoriageScreen({ langue, onGagnerEtoiles }: Props) {
   const ecouterConseil = () => {
     arreterVoixIA();
     setQuiParle('Mahika');
-    Speech.speak(modeleActuel.conseil[langue], {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: 1.45,
-      onDone: () => setQuiParle(null),
-    });
+    parlerEnfantIA(modeleActuel.conseil[langue], langue, () => setQuiParle(null));
   };
 
   const validerOeuvre = () => {
     if (traits.length < 2) {
       Speech.stop();
-      Speech.speak(
-        langue === 'fr'
-          ? 'Colorie d’abord ton dessin avec ton doigt avant de valider !'
-          : 'Color your drawing with your finger first!',
-        { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
-      );
+      parlerEnfantIA(langue === 'fr' ? "Colorie d'abord ton dessin avec ton doigt avant de valider !" : 'Color your drawing with your finger first!', langue);
       return;
     }
     setBravo(true);

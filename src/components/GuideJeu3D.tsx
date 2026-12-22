@@ -1,3 +1,4 @@
+import { parlerEnfantIA } from '../utils/voixIA';
  import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
@@ -59,14 +60,7 @@ export default function GuideJeu3D({ langue, typeJeu }: Props) {
       return;
     }
     setEnLecture(true);
-    Speech.speak(texteExplication, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: 1.38,
-      rate: 0.95,
-      onDone: () => setEnLecture(false),
-      onStopped: () => setEnLecture(false),
-      onError: () => setEnLecture(false),
-    });
+    parlerEnfantIA(texteExplication, langue, () => setEnLecture(false));
   };
 
   return (

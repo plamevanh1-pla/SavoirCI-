@@ -6,7 +6,7 @@ import PersonnageAnime from '../components/PersonnageAnime';
 import { CONTES_AFRICAINS_DATA, LANGUES_EXERCICES_DATA } from '../data/modulesData';
 import { Langue } from '../data/savoirData';
 import { TrancheAge } from './ConnexionScreen';
-import { jouerVoixIA } from '../utils/voixIA';
+import { arreterVoixIA, parlerEnfantIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;
@@ -65,23 +65,7 @@ export default function HistoiresLanguesScreen({
     onGagnerEtoiles(5);
 
     const histoireComplete = `${conteActuel.titre[langue]}. ${conteActuel.texte[langue].join(' ')} ${conteActuel.morale[langue]}`;
-    Speech.speak(histoireComplete, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: 1.44,
-      rate: 0.92,
-      onDone: () => {
-        setEnLectureConte(false);
-        setQuiParle(null);
-      },
-      onStopped: () => {
-        setEnLectureConte(false);
-        setQuiParle(null);
-      },
-      onError: () => {
-        setEnLectureConte(false);
-        setQuiParle(null);
-      },
-    });
+    parlerEnfantIA(histoireComplete, langue, () => { setEnLectureConte(false); setQuiParle(null); });
   };
 
   const validerExerciceLangue = (idx: number) => {
@@ -93,30 +77,15 @@ export default function HistoiresLanguesScreen({
       Speech.stop();
       setQuiParle('Mahika');
       setBravo(true);
-      Speech.speak(
+      parlerEnfantIA(
         langue === 'fr'
           ? 'Félicitations ! Tu maîtrises très bien les langues ! Bravo !'
-          : 'Congratulations! You are doing great with languages! Well done!',
-        {
-          language: langue === 'fr' ? 'fr-FR' : 'en-US',
-          pitch: 1.48,
-          onDone: () => {
-            setQuiParle(null);
-            setBravo(false);
-          },
-        }
-      );
+          : 'Congratulations! You are doing great with languages! Well done!', langue, () => { setQuiParle(null); setBravo(false); });
     } else {
       Speech.stop();
       setQuiParle('Dro');
-      Speech.speak(
-        langue === 'fr' ? 'Relis bien la question et essaie encore !' : 'Read again and try once more!',
-        {
-          language: langue === 'fr' ? 'fr-FR' : 'en-US',
-          pitch: 1.32,
-          onDone: () => setQuiParle(null),
-        }
-      );
+      parlerEnfantIA(
+        langue === 'fr' ? 'Relis bien la question et essaie encore !' : 'Read again and try once more!', langue, () => { setQuiParle(null); setBravo(false); });
     }
   };
   return (

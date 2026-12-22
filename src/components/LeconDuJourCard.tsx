@@ -1,3 +1,4 @@
+import { parlerEnfantIA } from '../utils/voixIA';
   import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
@@ -92,14 +93,7 @@ export default function LeconDuJourCard({ langue }: Props) {
       return;
     }
     setEnLecture(true);
-    Speech.speak(messageActuel, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: 1.36,
-      rate: 0.94,
-      onDone: () => setEnLecture(false),
-      onStopped: () => setEnLecture(false),
-      onError: () => setEnLecture(false),
-    });
+    parlerEnfantIA(messageActuel, langue, () => setEnLecture(false));
   };
 
   const bordureLumineuse = glowAnim.interpolate({

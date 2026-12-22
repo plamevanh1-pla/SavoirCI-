@@ -1,3 +1,4 @@
+import { parlerEnfantIA } from '../utils/voixIA';
  import Feather from '@expo/vector-icons/Feather';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
@@ -96,12 +97,10 @@ export default function DefiEtTropheesModal({
     setBravo(false);
     setJeuEnCours(true);
     Speech.stop();
-    Speech.speak(
+    parlerEnfantIA(
       langue === 'fr'
         ? 'C’est parti ! Attrape vite les étoiles et les mangues, mais évite les nuages !'
-        : 'Go! Catch the stars and mangoes fast, and avoid the rain clouds!',
-      { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.4 }
-    );
+        : 'Go! Catch the stars and mangoes fast, and avoid the rain clouds!', langue, () => setBravo(false));
   };
 
   const toucherCase = (idx: number) => {
@@ -139,24 +138,16 @@ export default function DefiEtTropheesModal({
       }
 
       Speech.stop();
-      Speech.speak(
+      parlerEnfantIA(
         langue === 'fr'
           ? `Bravo ! Tu as attrapé ${scoreJeu} points ! Quel réflexe de champion !`
-          : `Awesome! You caught ${scoreJeu} points! Champion reflexes!`,
-        {
-          language: langue === 'fr' ? 'fr-FR' : 'en-US',
-          pitch: 1.48,
-          onDone: () => setBravo(false),
-        }
-      );
+          : `Awesome! You caught ${scoreJeu} points! Champion reflexes!`, langue, () => setBravo(false));
     } else {
       Speech.stop();
-      Speech.speak(
+      parlerEnfantIA(
         langue === 'fr'
           ? 'Bien joué ! Essaie d’atteindre 10 points pour décrocher le super bonus !'
-          : 'Good try! Reach 10 points to win the super bonus!',
-        { language: langue === 'fr' ? 'fr-FR' : 'en-US', pitch: 1.35 }
-      );
+          : 'Good try! Reach 10 points to win the super bonus!', langue, () => setBravo(false));
     }
   };
   return (
