@@ -33,7 +33,7 @@ interface EmissionTV {
   };
 }
 
-const MUSIQUE_FOND_TV = require('../../assets/chansons/melodie_1.wav');
+const MUSIQUE_FOND_TV = require('../../assets/chansons/melodie_ch1.wav');
 
 const EMISSIONS_SAVOIR_TV: EmissionTV[] = [
   {
