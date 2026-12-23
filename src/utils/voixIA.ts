@@ -238,7 +238,16 @@ export function jouerLettreIA(
   arreterVoixIA();
 
   const catalogue = langue === 'fr' ? CATALOGUE_VOIX_EXACTES : CATALOGUE_VOIX_EXACTES_EN;
-  const normaliser = (s: string) => s.trim().toLowerCase().replace(/’/g, "'");
+    const normaliser = (s: string) =>
+    s
+      .trim()
+      .toLowerCase()
+      .replace(/’/g, "'")
+      .replace(/[•🇬🇧🇫🇷🌟🇨🇮📚🧼🔢🌱✍️👨‍👩‍👧‍👦🦁🐢🕷️🌳🔬🗺️🏛️🌊🍫]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+
   const brut = texte.trim();
   const cleDirecte = normaliser(brut);
 
