@@ -615,4 +615,11 @@ export const CATALOGUE_VOIX_EXACTES_EN: Record<string, any> = {
   "owl": require("../../assets/voix_exactes_en/en_fee26bbdfe5e.mp3"),
   "page 17/26: syllables (b - c - d)": require("../../assets/voix_exactes_en/en_ff7cf370e690.mp3"),
   "🧩 complete the côte d’ivoire flag:": require("../../assets/voix_exactes_en/en_fff49ef75274.mp3"),
+  "congratulations! you found all pairs! what a champion memory!": require("../../assets/voix_exactes_en/en_935c073f3094.mp3"),
+  "great job! pair found!": require("../../assets/voix_exactes_en/en_9ff2c384a7ad.mp3"),
+  "excellent! you solved the logic puzzle! well done!": require("../../assets/voix_exactes_en/en_8c07adaa4064.mp3"),
+  "look closely and try again!": require("../../assets/voix_exactes_en/en_e768f1f486bb.mp3"),
+  "awesome! you found the right match!": require("../../assets/voix_exactes_en/en_264ea07ceaec.mp3"),
+  "think carefully and try the next one!": require("../../assets/voix_exactes_en/en_964c90eef292.mp3"),
+  "have fun with memory games, puzzles, and matching with dro and mahika!": require("../../assets/voix_exactes_en/en_aeacd356b724.mp3"),
 };

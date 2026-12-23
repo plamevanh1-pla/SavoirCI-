@@ -238,8 +238,10 @@ export function jouerLettreIA(
   arreterVoixIA();
 
   const catalogue = langue === 'fr' ? CATALOGUE_VOIX_EXACTES : CATALOGUE_VOIX_EXACTES_EN;
+  const normaliser = (s: string) => s.trim().toLowerCase().replace(/’/g, "'");
   const brut = texte.trim();
-  const cleDirecte = brut.toLowerCase();
+  const cleDirecte = normaliser(brut);
+
 
   const morceaux: any[] = [];
   if (catalogue[cleDirecte]) {
@@ -247,7 +249,8 @@ export function jouerLettreIA(
   } else {
     const phrases = brut.split(/(?<=[.!?])\s+/);
     for (const ph of phrases) {
-      const k = ph.trim().toLowerCase();
+    const k = normaliser(ph);
+
       if (catalogue[k]) morceaux.push(catalogue[k]);
     }
   }

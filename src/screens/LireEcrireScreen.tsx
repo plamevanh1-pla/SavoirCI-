@@ -1,5 +1,5 @@
-import { jouerLettreIA } from '../utils/voixIA';
-  import Feather from '@expo/vector-icons/Feather';
+import { arreterVoixIA, jouerLettreIA, parlerEnfantIA } from '../utils/voixIA';
+import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useRef, useState } from 'react';
 import { PanResponder, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -140,34 +140,32 @@ export default function LireEcrireScreen({ langue, onGagnerEtoiles, atelierIniti
   }, [atelierInitial]);
 
   useEffect(() => {
-    return () => {
-      Speech.stop();
-      setQuiParle(null);
-    };
-  }, [atelier, langue]);
-
-  const parlerEnfant = (enfant: 'Dro' | 'Mahika', texte: string, avecBravo = false) => {
-    Speech.stop();
-    setQuiParle(enfant);
-    setBravo(avecBravo);
-    if (langue==="fr" && texte.length < 30) { const mL=texte.match(/([A-Z])/i); const l=mL ? ALPHABET_COMPLET.find(x => x.maj === mL[1].toUpperCase()) : null; if(l?.maj){ jouerLettreIA(l.maj,langue,l.mot.en,()=>{setQuiParle(null);setBravo(false);}); return; } } Speech.speak(texte, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: enfant === 'Dro' ? 1.32 : 1.48,
-      rate: 0.95,
-      onDone: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onStopped: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onError: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-    });
+  return () => {
+    arreterVoixIA();
+    setQuiParle(null);
   };
+}, [atelier, langue]);
+
+const parlerEnfant = (enfant: 'Dro' | 'Mahika', texte: string, avecBravo = false) => {
+  setQuiParle(enfant);
+  setBravo(avecBravo);
+
+  if (langue === 'fr') {
+    const matchLettre = texte.match(/(?:Majuscule|Minuscule)\s+([A-Z])/i);
+    if (matchLettre) {
+      jouerLettreIA(matchLettre[1].toUpperCase(), 'fr', texte, () => {
+        setQuiParle(null);
+        setBravo(false);
+      });
+      return;
+    }
+  }
+
+  parlerEnfantIA(texte, langue, () => {
+    setQuiParle(null);
+    setBravo(false);
+  });
+};
 
   const panResponder = useRef(
     PanResponder.create({

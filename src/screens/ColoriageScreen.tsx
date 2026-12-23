@@ -103,12 +103,17 @@ export default function ColoriageScreen({ langue, onGagnerEtoiles }: Props) {
     parlerEnfantIA(modeleActuel.conseil[langue], langue, () => setQuiParle(null));
   };
 
-  const validerOeuvre = () => {
-    if (traits.length < 2) {
-      Speech.stop();
-      parlerEnfantIA(langue === 'fr' ? "Colorie d'abord ton dessin avec ton doigt avant de valider !" : 'Color your drawing with your finger first!', langue);
-      return;
-    }
+   const validerOeuvre = () => {
+  if (traits.length < 2) {
+    parlerEnfantIA(
+      langue === 'fr'
+        ? "Colorie d'abord ton dessin avec ton doigt avant de valider !"
+        : 'Color your drawing with your finger first!',
+      langue
+    );
+    return;
+  }
+
     setBravo(true);
     onGagnerEtoiles(5);
     setQuiParle('Mahika');

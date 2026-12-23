@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import PersonnageAnime from '../components/PersonnageAnime';
 import { Langue } from '../data/savoirData';
-import { jouerVoixIA } from '../utils/voixIA';
+import { arreterVoixIA, parlerEnfantIA } from '../utils/voixIA';
+
 
 interface Props {
   langue: Langue;
@@ -47,35 +48,22 @@ export default function MathsScreen({ langue, onGagnerEtoiles }: Props) {
   const [quiParle, setQuiParle] = useState<'Dro' | 'Mahika' | null>(null);
   const [bravo, setBravo] = useState(false);
 
-  useEffect(() => {
+     useEffect(() => {
     return () => {
-      Speech.stop();
+      arreterVoixIA();
       setQuiParle(null);
     };
   }, [onglet, langue]);
 
   const parler = (perso: 'Dro' | 'Mahika', texte: string, avecBravo = false) => {
-    Speech.stop();
     setQuiParle(perso);
     setBravo(avecBravo);
-    Speech.speak(texte, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: perso === 'Dro' ? 1.32 : 1.48,
-      rate: 0.95,
-      onDone: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onStopped: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onError: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
+    parlerEnfantIA(texte, langue, () => {
+      setQuiParle(null);
+      setBravo(false);
     });
   };
+
 
   const operationActuelle = OPERATIONS_POSEES[indexPose % OPERATIONS_POSEES.length];
 

@@ -71,22 +71,21 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
   const [indexAssoc, setIndexAssoc] = useState(0);
   const [choixAssoc, setChoixAssoc] = useState<number | null>(null);
 
-  useEffect(() => {
+     useEffect(() => {
     initialiserMemory(indexThemeMemory);
     return () => {
-      Speech.stop();
+      arreterVoixIA();
     };
   }, [indexThemeMemory]);
 
- const feliciter = (perso: 'Dro' | 'Mahika', msg: string) => {
-  arreterVoixIA();
-  setQuiParle(perso);
-  setBravo(true);
-  parlerEnfantIA(msg, langue, () => {
-    setQuiParle(null);
-    setBravo(false);
-  });
-};
+  const parlerJeu = (perso: 'Dro' | 'Mahika', msg: string, avecBravo = false) => {
+    setQuiParle(perso);
+    setBravo(avecBravo);
+    parlerEnfantIA(msg, langue, () => {
+      setQuiParle(null);
+      setBravo(false);
+    });
+  };
 
   const initialiserMemory = (themeIdx = indexThemeMemory) => {
     const emojisBase = THEMES_MEMORY[themeIdx].cartes;
@@ -124,19 +123,21 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
           onGagnerEtoiles(5);
 
           if (maj.every((c) => c.trouvee)) {
-            feliciter(
+            parlerJeu(
               'Mahika',
               langue === 'fr'
                 ? 'Félicitations ! Tu as retrouvé toutes les paires ! Quelle mémoire de champion !'
-                : 'Congratulations! You found all pairs! What a champion memory!'
+                : 'Congratulations! You found all pairs! What a champion memory!',
+              true
             );
           } else {
-            feliciter(
+            parlerJeu(
               'Mahika',
-              langue === 'fr' ? 'Bravo ! Une paire trouvée !' : 'Great job! Pair found!'
+              langue === 'fr' ? 'Bravo ! Une paire trouvée !' : 'Great job! Pair found!',
+              true
             );
           }
-        }, 400);
+        }, 350);
       } else {
         setTimeout(() => {
           const maj = [...nouvellesCartes];
@@ -144,7 +145,7 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
           maj[i2].retournee = false;
           setCartes(maj);
           setSelection([]);
-        }, 800);
+        }, 750);
       }
     }
   };
@@ -157,16 +158,19 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
     setChoixPuzzle(idx);
     if (idx === puzzleActuel.bonne) {
       onGagnerEtoiles(5);
-      feliciter(
+      parlerJeu(
         'Dro',
         langue === 'fr'
           ? 'Excellent ! Tu as résolu le puzzle logique ! Bravo !'
-          : 'Excellent! You solved the logic puzzle! Well done!'
+          : 'Excellent! You solved the logic puzzle! Well done!',
+        true
       );
     } else {
-      Speech.stop();
-      parlerEnfantIA(
-        langue === 'fr' ? 'Observe bien la suite et essaie encore !' : 'Look closely and try again!', langue);
+      parlerJeu(
+        'Dro',
+        langue === 'fr' ? 'Observe bien la suite et essaie encore !' : 'Look closely and try again!',
+        false
+      );
     }
   };
 
@@ -175,28 +179,41 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
     setChoixAssoc(idx);
     if (idx === assocActuelle.bonne) {
       onGagnerEtoiles(5);
-      feliciter(
+      parlerJeu(
         'Mahika',
         langue === 'fr'
           ? 'Super ! Tu as trouvé la bonne association !'
-          : 'Awesome! You found the right match!'
+          : 'Awesome! You found the right match!',
+        true
       );
     } else {
-      Speech.stop();
-      parlerEnfantIA(
-        langue === 'fr' ? 'Réfléchis bien et essaie le suivant !' : 'Think carefully and try the next one!', langue);
+      parlerJeu(
+        'Mahika',
+        langue === 'fr' ? 'Réfléchis bien et essaie le suivant !' : 'Think carefully and try the next one!',
+        false
+      );
     }
   };
+
   return (
     <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       {/* BANNIÈRE DRO & MAHIKA */}
       <View style={styles.banner}>
-        <PersonnageAnime
+      <PersonnageAnime
           personnage="Dro"
           enTrainDeParler={quiParle === 'Dro'}
           applaudit={bravo}
           taille="petit"
+          onPress={() =>
+            parlerJeu(
+              'Dro',
+              langue === 'fr'
+                ? 'Amuse-toi avec les jeux de mémoire, les puzzles et les associations avec Dro et Mahika !'
+                : 'Have fun with memory games, puzzles, and matching with Dro and Mahika!'
+            )
+          }
         />
+
         <View style={{ flex: 1, paddingHorizontal: 8 }}>
           <Text style={styles.bannerTitle}>
             {langue === 'fr' ? '🧩 Jeux Éducatifs Complets' : '🧩 Educational Games'}
@@ -212,7 +229,16 @@ export default function JeuxEducatifsScreen({ langue, onGagnerEtoiles }: Props) 
           enTrainDeParler={quiParle === 'Mahika'}
           applaudit={bravo}
           taille="petit"
+          onPress={() =>
+            parlerJeu(
+              'Mahika',
+              langue === 'fr'
+                ? 'Amuse-toi avec les jeux de mémoire, les puzzles et les associations avec Dro et Mahika !'
+                : 'Have fun with memory games, puzzles, and matching with Dro and Mahika!'
+            )
+          }
         />
+
       </View>
 
       {/* LES 3 ONGLETS */}

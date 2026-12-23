@@ -1,5 +1,5 @@
 import { arreterVoixIA, parlerEnfantIA } from '../utils/voixIA';
-  import Feather from '@expo/vector-icons/Feather';
+import Feather from '@expo/vector-icons/Feather';
 import * as Speech from 'expo-speech';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';

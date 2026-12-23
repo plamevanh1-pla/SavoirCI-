@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import PersonnageAnime from '../components/PersonnageAnime';
 import { COULEURS_DATA, FORMES_DATA } from '../data/modulesData';
 import { Langue } from '../data/savoirData';
-import { jouerVoixIA } from '../utils/voixIA';
+import { arreterVoixIA, parlerEnfantIA } from '../utils/voixIA';
 
 interface Props {
   langue: Langue;
@@ -74,33 +74,19 @@ export default function CouleursFormesScreen({ langue, onGagnerEtoiles }: Props)
   ];
 
 
-  useEffect(() => {
+    useEffect(() => {
     return () => {
-      Speech.stop();
+      arreterVoixIA();
       setQuiParle(null);
     };
   }, [onglet, langue]);
 
   const parler = (perso: 'Dro' | 'Mahika', texte: string, avecBravo = false) => {
-    Speech.stop();
     setQuiParle(perso);
     setBravo(avecBravo);
-    Speech.speak(texte, {
-      language: langue === 'fr' ? 'fr-FR' : 'en-US',
-      pitch: perso === 'Dro' ? 1.32 : 1.48,
-      rate: 0.95,
-      onDone: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onStopped: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
-      onError: () => {
-        setQuiParle(null);
-        setBravo(false);
-      },
+    parlerEnfantIA(texte, langue, () => {
+      setQuiParle(null);
+      setBravo(false);
     });
   };
 
